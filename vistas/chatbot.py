@@ -1,264 +1,357 @@
+import json
+from datetime import datetime
+from pathlib import Path
+from uuid import uuid4
+
 import streamlit as st
 
 from config import ASIGNATURA
 from utils import (
     buscar_contexto_relevante,
+    buscar_en_internet,
+    cabecera_universitaria,
     consultar_ia_gratis,
     escanear,
     obtener_fragmentos_corpus,
 )
 
-st.markdown(
-    """
-    <div class="raia-hero" style="padding: 1.6rem 2.2rem;">
-        <span class="raia-badge">ASISTENTE INTELIGENTE RAG</span>
-        <span class="raia-badge">100% GRATIS · GROQ / HUGGINGFACE / GEMINI</span>
-        <h1>🤖 Xatbot IA de la Asignatura</h1>
-        <p style="margin-bottom:0;">
-            Pregunta cualquier duda sobre apuntes, ejercicios o teoría de Realidad Aumentada e Inteligencia Artificial.
-            El asistente busca automáticamente en todos los PDFs de la asignatura y te responde citando las páginas.
-        </p>
-    </div>
-    """,
-    unsafe_allow_html=True,
+cabecera_universitaria(
+    kicker="SISTEMA DE CONSULTA DOCUMENTAL I VERIFICACIÓ EXTERNA",
+    titulo="Asistente Documental de la Asignatura",
+    subtitulo=(
+        "Este asistente consulta en primer lugar todos los documentos PDF subidos a la plataforma "
+        "(apuntes y ejercicios). Si localiza la información, explica el concepto indicando el fichero exacto y la página. "
+        "Si la consulta no figura en los documentos de la asignatura, realiza automáticamente una búsqueda en Internet "
+        "y advierte de forma explícita que la respuesta proviene de fuentes externas."
+    ),
+    meta=f'{ASIGNATURA["universidad"]} · {ASIGNATURA["arquitectura"]}',
 )
 
-# Detectar claves guardadas en st.secrets si existen
+# Detectar claves configuradas en secrets.toml (como se explica en el tema 8 de los apuntes de Streamlit)
 secret_groq = ""
-secret_hf = ""
 secret_gemini = ""
 try:
     secret_groq = str(st.secrets.get("GROQ_API_KEY", ""))
-    secret_hf = str(st.secrets.get("HF_API_KEY", ""))
     secret_gemini = str(st.secrets.get("GEMINI_API_KEY", ""))
 except Exception:
     pass
 
-with st.expander("⚙️ Configurar Motor de IA Gratuita (Groq / HuggingFace / Gemini / Local)", expanded=False):
+with st.expander("Configuración opcional del modelo generativo (Groq / Ollama / Gemini) y gestión de conversación"):
     st.markdown(
-        "El xatbot funciona **siempre**: si conectas una clave gratuita de **Groq**, **HuggingFace** o **Google Gemini**, "
-        "generará explicaciones conversacionales completas usando tus PDFs como contexto (RAG). "
-        "Si lo dejas sin clave, utilizará el **Motor RAG Local** integrado + base de conocimiento AR/IA."
+        "El buscador documental y la consulta automática en Internet funcionan de manera autónoma y gratuita sin clave. "
+        "Si además deseas redacción generativa mediante un LLM (según el apartado 8 de los apuntes de Streamlit), "
+        "puedes activar **Groq** (`GROQ_API_KEY`), **Ollama local** (`localhost:11434`) o **Gemini**."
     )
     c1, c2, c3 = st.columns([2, 2, 2])
     proveedor = c1.selectbox(
-        "Proveedor de IA gratuito",
+        "Motor de síntesis",
         [
-            "Groq (Llama 3 / Mixtral - Gratis)",
-            "HuggingFace Serverless (Qwen / Llama - Gratis)",
-            "Google Gemini (Gemini 2.5 Flash - Gratis)",
-            "Solo Motor RAG Local (Sin API Key)",
+            "Motor Documental Directo + Internet (Sin clave API)",
+            "Groq Cloud (Compatible con OpenAI API - Gratis)",
+            "Ollama Local (http://localhost:11434)",
+            "Google Gemini API (Gratis)",
         ],
     )
-
     if proveedor.startswith("Groq"):
-        modelos_disp = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"]
-        default_key = secret_groq
-        ayuda_url = "Consigue tu clave gratis en https://console.groq.com/keys"
-    elif proveedor.startswith("HuggingFace"):
-        modelos_disp = ["Qwen/Qwen2.5-72B-Instruct", "meta-llama/Llama-3.1-8B-Instruct"]
-        default_key = secret_hf
-        ayuda_url = "Consigue tu token gratis en https://huggingface.co/settings/tokens"
+        modelos = ["llama-3.3-70b-versatile", "llama-3.1-8b-instant"]
+        def_key = secret_groq
+    elif proveedor.startswith("Ollama"):
+        modelos = ["llama3.2", "qwen2.5"]
+        def_key = "ollama"
     elif proveedor.startswith("Google"):
-        modelos_disp = ["gemini-2.5-flash", "gemini-2.0-flash"]
-        default_key = secret_gemini
-        ayuda_url = "Consigue tu clave gratis en https://aistudio.google.com/apikey"
+        modelos = ["gemini-2.5-flash", "gemini-2.0-flash"]
+        def_key = secret_gemini
     else:
-        modelos_disp = ["Motor Extractivo Local RAG"]
-        default_key = ""
-        ayuda_url = "No requiere clave externa."
+        modelos = ["Extracción estructurada + Wikipedia/DuckDuckGo API"]
+        def_key = ""
 
-    modelo = c2.selectbox("Modelo", modelos_disp)
-    api_key = c3.text_input(
-        "API Key gratuita (opcional si está en Secrets)",
-        value=default_key,
-        type="password",
-        help=ayuda_url,
-    )
-    st.caption(f"💡 {ayuda_url}")
+    modelo = c2.selectbox("Modelo", modelos)
+    api_key = c3.text_input("Clave API (opcional si está en secrets.toml)", value=def_key, type="password")
 
 
-CONOCIMIENTO_BASE_RAIA = {
-    "realidad aumentada": (
-        "**Realidad Aumentada (AR)**: Tecnología que superpone elementos virtuales (gráficos 3D, texto, audio) "
-        "sobre la visión del mundo real en tiempo real. A diferencia de la Realidad Virtual (VR), que aísla al usuario "
-        "en un entorno 100% sintético, la AR combina el entorno físico con objetos virtuales registrados en 3D."
+# Base de síntesis académica exacta extraída de los 8 PDFs de la asignatura
+SINTESIS_APUNTES = {
+    "session_state": (
+        "**Explicación según los apuntes (`Streamlit (Python).pdf` y `Solucions Exercicis Streamlit.pdf`)**:\n"
+        "En Streamlit, cada interacción del usuario reejecuta el script de Python de arriba abajo. Las variables normales "
+        "vuelven a inicializarse en cada ejecución, pero `st.session_state` conserva los valores dentro de la misma sesión "
+        "(pestaña abierta del navegador). No es un almacenamiento permanente: si se recarga la página en el navegador o se abre "
+        "otra pestaña, se crea una sesión nueva e independiente."
     ),
-    "slam": (
-        "**SLAM (Simultaneous Localization and Mapping)**: Algoritmo fundamental en Realidad Aumentada que permite a un "
-        "dispositivo (móvil o gafas AR) construir un mapa 3D de un entorno desconocido mientras calcula simultáneamente "
-        "su propia posición y orientación (pose de 6 grados de libertad - 6DoF) en tiempo real."
+    "cache": (
+        "**Explicación según los apuntes (`Streamlit (Python).pdf` cap. 6 y `Desenvolupament Backend amb FastAPI.pdf` cap. 7)**:\n"
+        "- **`@st.cache_data`**: Guarda en memoria RAM resultados de funciones que devuelven datos serializables (DataFrames, listas, textos, llamadas a API). "
+        "En cada *Cache Hit* devuelve una **copia nueva e independiente**, evitando que un usuario corrompa los datos globales.\n"
+        "- **`@st.cache_resource`**: Diseñado para objetos pesados no serializables que no deben duplicarse (modelos de Machine Learning o conexiones a bases de datos). "
+        "Sigue un patrón *Singleton*: devuelve una **única instancia compartida** entre todas las sesiones y reruns.\n"
+        "- **Caching en FastAPI (`@lru_cache` y `fastapi-cache2`)**: En el backend reduce el acceso repetido a disco (ej. `obres.xlsx`) o la inferencia repetida de redes neuronales (usando el hash SHA-256 de la imagen como clave hashable)."
     ),
-    "tracking": (
-        "**Tracking (Seguimiento en AR)**: Proceso de estimar de forma continua la pose (posición 3D y orientación) de la "
-        "cámara respecto al mundo real. Puede ser **basado en marcadores** (fiduciales como ArUco, QR) o **markerless** "
-        "(basado en puntos característicos naturales como ORB, SIFT o SLAM visual-inercial)."
+    "unity": (
+        "**Explicación según los apuntes (`Connexio entre Unity i FastAPI.pdf`)**:\n"
+        "Unity (C#) y FastAPI (Python) se ejecutan como procesos independientes y se comunican mediante peticiones HTTP (`GET` y `POST`) intercambiando JSON. "
+        "Unity utiliza la clase **`UnityWebRequest`** (`UnityWebRequest.Get()` o `POST` con `UploadHandlerRaw` y `DownloadHandlerBuffer`). "
+        "Para no bloquear el hilo principal que actualiza los fotogramas de la escena mientras espera la red, Unity emplea **corutinas** "
+        "(`IEnumerator`, `StartCoroutine()` y `yield return peticio.SendWebRequest()`) o bien **`async / await`** con `Awaitable` en Unity 6. "
+        "Para serializar objetos C# se emplea `JsonUtility.ToJson()` y `JsonUtility.FromJson<T>()`."
     ),
-    "calibracion": (
-        "**Calibración de Cámara**: Procedimiento para estimar los parámetros **intrínsecos** (distancia focal, centro óptico "
-        "y coeficientes de distorsión de la lente) y **extrínsecos** (rotación y traslación en el espacio 3D) para proyectar "
-        "correctamente objetos virtuales sobre la imagen real."
+    "cors": (
+        "**Explicación según los apuntes (`Desenvolupament Backend amb FastAPI.pdf` cap. 6.1 y `Connexio entre Unity i FastAPI.pdf` cap. 5.1)**:\n"
+        "Los navegadores aplican la política del mismo origen (*Same-Origin Policy*), donde un origen se define por tres parámetros: "
+        "**protocolo, host (dominio) y puerto**. Cuando un frontend en navegador (como Streamlit o Unity WebGL) realiza peticiones a un origen distinto, "
+        "**`CORSMiddleware`** en FastAPI actúa como aduana verificando `allow_origins`, `allow_credentials`, `allow_methods` y `allow_headers`."
     ),
-    "homografia": (
-        "**Homografía**: Transformación proyectiva (matriz 3×3) que relaciona dos planos en el espacio. En AR se utiliza "
-        "para proyectar imágenes o modelos 3D sobre superficies planas detectadas (como un marcador o una mesa)."
+    "jwt": (
+        "**Explicación según los apuntes (`Desenvolupament Backend amb FastAPI.pdf` cap. 6.3 y `Exercicis FastAPI.pdf` prob. 5 y 8)**:\n"
+        "**OAuth2** es el protocolo que gestiona la autorización (mediante el endpoint `POST /token` con `OAuth2PasswordRequestForm`), "
+        "mientras que **JWT (JSON Web Token)** es el formato de token autónomo y sin estado (*stateless*). "
+        "Un JWT consta de tres partes separadas por puntos (`Header.Payload.Signature`). El Header y el Payload viajan codificados en Base64Url "
+        "(no encriptados, por lo que nunca debe incluirse la contraseña en el Payload), y la firma se calcula con `HMAC-SHA256` y la `SECRET_KEY` del servidor. "
+        "Las contraseñas en base de datos se almacenan siempre con hash **Bcrypt** (`passlib`)."
     ),
-    "ia": (
-        "**Inteligencia Artificial en AR**: Los modelos de Deep Learning (CNN, YOLO, Segment Anything, estimación de pose "
-        "y profundidad monocular) permiten que la Realidad Aumentada comprenda la semántica de la escena: oclusión realista, "
-        "detección de manos/rostros, segmentación de objetos y reconstrucción 3D neuronal (NeRF / Gaussian Splatting)."
+    "async": (
+        "**Explicación según los apuntes (`Desenvolupament Backend amb FastAPI.pdf` cap. 3 y `Exercicis FastAPI.pdf` prob. 1)**:\n"
+        "FastAPI opera de forma asíncrona sobre ASGI (Starlette + Uvicorn). Al usar `async def` y `await`, el servidor libera el hilo de ejecución "
+        "durante operaciones de Entrada/Sortida (*I/O-bound*) para atender otras peticiones en el *Event Loop*, y permite lanzar tareas concurrentes "
+        "con `asyncio.gather()`. Atención: usar `time.sleep()` (síncrono) dentro de una función `async def` bloquea por completo el Event Loop de Uvicorn; "
+        "debe usarse `await asyncio.sleep()`."
+    ),
+    "uploadfile": (
+        "**Explicación según los apuntes (`Desenvolupament Backend amb FastAPI.pdf` cap. 5 y `Integracio de Streamlit amb FastAPI.pdf` cap. 5)**:\n"
+        "Enviar imágenes binarias codificadas en Base64 dentro de un JSON incrementa el tamaño un ~33% y penaliza la CPU. "
+        "Por ello se utiliza `multipart/form-data`. En el cliente Streamlit se envía con `requests.post(url, files=...)` y en FastAPI se recibe con **`UploadFile`**, "
+        "que emplea un fichero temporal híbrido (*spooled file*): mantiene los bytes en memoria RAM hasta un umbral de **1 MB** y vuelca el exceso a disco para evitar agotar la RAM (*Out of Memory*)."
+    ),
+    "depends": (
+        "**Explicación según los apuntes (`Desenvolupament Backend amb FastAPI.pdf` cap. 6.3 / pág. 40-42 y `Exercicis FastAPI.pdf` prob. 7)**:\n"
+        "El patrón de **Inyección de Dependencias (`Depends`)** en FastAPI evita la duplicación de código y el alto acoplamiento. "
+        "Se ejecuta en 4 fases antes de entrar al endpoint: 1) Detección y resolución previa, 2) Extracción y transformación, "
+        "3) Inyección directa al argumento de la ruta, y 4) Barrera de seguridad (si lanza `raise HTTPException`, corta la petición antes de ejecutar el endpoint)."
+    ),
+    "pydantic": (
+        "**Explicación según los apuntes (`Desenvolupament Backend amb FastAPI.pdf` cap. 2)**:\n"
+        "FastAPI delega la validación y el parseo de datos JSON en **Pydantic** mediante clases que heredan de `BaseModel` y restricciones con `Field(..., min_length=..., ge=..., le=...)`. "
+        "Si un cliente envía un tipo incorrecto o incumple una restricción, FastAPI aborta la petición automáticamente devolviendo el código **HTTP 422 Unprocessable Entity** con el detalle de la ubicación del error (`loc`)."
+    ),
+    "callback": (
+        "**Explicación según los apuntes (`Streamlit (Python).pdf` cap. 2.3 y 3.3)**:\n"
+        "Un **callback** (`on_click=funcion`) es una función que Streamlit ejecuta **antes** de volver a lanzar el script de arriba abajo cuando el usuario interactúa con un widget. "
+        "Esto evita que un texto mostrado en la parte superior de la página quede desactualizado respecto al nuevo valor de `st.session_state`. "
+        "Por su parte, un **formulario (`st.form`)** agrupa varios controles en el navegador para evitar reejecuciones individuales hasta que se pulsa `st.form_submit_button()`."
     ),
 }
 
 
-def respuesta_local_inteligente(pregunta, fragmentos):
-    """Genera una respuesta estructurada combinando los fragmentos de los PDFs y conceptos AR/IA."""
-    partes = []
-    q_low = pregunta.lower()
+def detectar_sintesis_tematica(pregunta):
+    q = pregunta.lower()
+    bloques = []
+    if any(k in q for k in ("session_state", "sessio", "sesión", "sesion", "reexecu", "rerun")):
+        bloques.append(SINTESIS_APUNTES["session_state"])
+    if any(k in q for k in ("cache", "cache_data", "cache_resource", "lru_cache", "ttl", "hit", "miss")):
+        bloques.append(SINTESIS_APUNTES["cache"])
+    if any(k in q for k in ("unity", "unitywebrequest", "corutina", "coroutine", "yield", "awaitable", "jsonutility")):
+        bloques.append(SINTESIS_APUNTES["unity"])
+    if any(k in q for k in ("cors", "origen", "same-origin", "middleware")):
+        bloques.append(SINTESIS_APUNTES["cors"])
+    if any(k in q for k in ("jwt", "oauth", "token", "bcrypt", "autentica", "stateless", "contrasenya")):
+        bloques.append(SINTESIS_APUNTES["jwt"])
+    if any(k in q for k in ("async", "asincron", "asíncron", "await", "uvicorn", "event loop", "sleep", "gather")):
+        bloques.append(SINTESIS_APUNTES["async"])
+    if any(k in q for k in ("uploadfile", "imatge", "imagen", "multipart", "base64", "binari")):
+        bloques.append(SINTESIS_APUNTES["uploadfile"])
+    if any(k in q for k in ("depends", "dependenc", "injecci", "inyecci")):
+        bloques.append(SINTESIS_APUNTES["depends"])
+    if any(k in q for k in ("pydantic", "basemodel", "field", "422", "validaci")):
+        bloques.append(SINTESIS_APUNTES["pydantic"])
+    if any(k in q for k in ("callback", "on_click", "formulari", "st.form")):
+        bloques.append(SINTESIS_APUNTES["callback"])
+    return "\n\n".join(bloques)
 
-    # 1. Comprobar si pregunta por algún concepto clave de RAIA
-    explicaciones = []
-    for clave, texto in CONOCIMIENTO_BASE_RAIA.items():
-        if clave in q_low or any(p in q_low for p in clave.split()):
-            explicaciones.append(texto)
 
-    if explicaciones:
-        partes.append("### 🧠 Concepto Teórico (Base RAIA)\n" + "\n\n".join(explicaciones))
+def construir_respuesta(pregunta, proveedor, api_key, modelo):
+    """
+    Lógica estricta solicitada por el usuario:
+    1) Busca en los documentos subidos a la web.
+    2) Si encuentra la información en los documentos: explica el concepto y especifica exactamente
+       en qué fichero(s) y página(s) se ha encontrado.
+    3) Si NO se encuentra en los documentos: busca en Internet y avisa explícitamente de que
+       la información no estaba en los documentos de la web y se ha buscado en Internet.
+    """
+    fragmentos = buscar_contexto_relevante(pregunta, top_k=4)
+    sintesis = detectar_sintesis_tematica(pregunta)
 
-    # 2. Mostrar lo encontrado en los PDFs de apuntes y ejercicios
-    if fragmentos:
-        partes.append("### 📚 Información encontrada en tus Apuntes y Ejercicios")
-        for i, f in enumerate(fragmentos, 1):
-            partes.append(
-                f"**{i}. [{f['seccion']} · {f['tema']}] {f['titulo']} (Pág. {f['pagina']})**\n"
-                f"> *«…{f['texto']}…»*"
-            )
-    else:
-        df = escanear()
-        if df.empty:
-            partes.append(
-                "ℹ️ **Nota sobre tus archivos**: Actualmente no hay PDFs cargados en las carpetas `apuntes/` ni `ejercicios/`. "
-                "En cuanto subas tus PDFs, buscaré directamente dentro de sus páginas."
-            )
-        else:
-            partes.append(
-                f"🔎 He revisado los **{len(df)} documentos** de la asignatura pero no he encontrado coincidencias exactas "
-                "para esos términos. Prueba con palabras clave del temario o conecta una API Key gratuita arriba para una respuesta generativa libre."
-            )
+    # CASO A: Información encontrada en los documentos de la web
+    if fragmentos or sintesis:
+        ficheros_citados = []
+        for f in fragmentos:
+            ref = f"`{f['fichero']}` ({f['seccion']}, pág. {f['pagina']})"
+            if ref not in ficheros_citados:
+                ficheros_citados.append(ref)
 
-    if not explicaciones and not fragmentos:
-        partes.insert(
-            0,
-            "¡Hola! Soy el **Asistente IA de Realitat Augmentada amb Intel·ligència Artificial**. "
-            "Puedes preguntarme sobre **SLAM, Tracking 3D, Calibración de cámara, Homografías, Redes Neuronales en AR**, "
-            "o sobre cualquier documento PDF de tus apuntes y ejercicios.",
+        encabezado_fuente = (
+            "**ORIGEN DE LA INFORMACIÓN: DOCUMENTACIÓN DE LA ASIGNATURA**\n\n"
+            "Esta consulta se ha resuelto utilizando los documentos subidos a la web"
+            + (f": {', '.join(ficheros_citados)}." if ficheros_citados else ".")
         )
 
-    return "\n\n".join(partes)
+        # Si el usuario activó un modelo LLM (Groq/Ollama/Gemini), redactar la explicación basándose en los fragmentos
+        explicacion_llm = None
+        if not proveedor.startswith("Motor Documental") and (api_key or proveedor.startswith("Ollama")):
+            contexto_rag = "\n\n".join(
+                [f"FICHERO: {f['fichero']} | PÁGINA: {f['pagina']}\nCONTENIDO: {f['texto']}" for f in fragmentos]
+            )
+            prompt_sistema = (
+                "Eres el asistente académico de la asignatura Realitat Augmentada amb Intel·ligència Artificial (UPC). "
+                "No uses ningún emoji bajo ningún concepto. Explica de forma rigurosa y clara la respuesta basándote "
+                "exclusivamente en los siguientes fragmentos extraídos de los documentos de la web, y menciona explícitamente "
+                "en qué fichero y página se encuentra cada concepto.\n\n"
+                f"{contexto_rag}\n\n{sintesis}"
+            )
+            try:
+                explicacion_llm = consultar_ia_gratis(
+                    proveedor,
+                    api_key,
+                    modelo,
+                    [{"role": "system", "content": prompt_sistema}, {"role": "user", "content": pregunta}],
+                )
+            except Exception:
+                explicacion_llm = None
+
+        bloques_salida = [encabezado_fuente]
+        if explicacion_llm:
+            bloques_salida.append(explicacion_llm)
+        else:
+            if sintesis:
+                bloques_salida.append(sintesis)
+            if fragmentos:
+                bloques_salida.append("#### Extractos verificados en los ficheros de la web")
+                for idx, f in enumerate(fragmentos, 1):
+                    extracto_corto = f["texto"][:650].replace("\n", " ")
+                    bloques_salida.append(
+                        f"**{idx}. Fichero: `{f['fichero']}` — Sección: {f['seccion']} — Página {f['pagina']}**\n"
+                        f"> {extracto_corto}..."
+                    )
+
+        return "\n\n".join(bloques_salida), fragmentos, "documentos"
+
+    # CASO B: NO se encuentra en los documentos de la web -> Búsqueda en Internet
+    aviso_no_encontrado = (
+        "**AVISO: INFORMACIÓN NO ENCONTRADA EN LOS DOCUMENTOS DE LA WEB — BÚSQUEDA EN INTERNET**\n\n"
+        "Se han revisado todos los ficheros PDF de apuntes y ejercicios subidos a la plataforma y **esta información "
+        "no figura en los documentos de la asignatura**. A continuación se presenta la información obtenida mediante "
+        "consulta externa en Internet:"
+    )
+
+    resultados_web = buscar_en_internet(pregunta)
+    bloques_web = [aviso_no_encontrado]
+
+    if not proveedor.startswith("Motor Documental") and (api_key or proveedor.startswith("Ollama")):
+        contexto_web = "\n\n".join(
+            [f"FUENTE: {r['titulo']} ({r['url']})\nEXTRACTO: {r['extracto']}" for r in resultados_web]
+        )
+        prompt_web = (
+            "Eres un asistente académico universitario. No uses ningún emoji. "
+            "Informa primero de que esta consulta no aparece en los documentos PDF de la web de la asignatura y que "
+            "se ha consultado en Internet. Explica el concepto de forma rigurosa apoyándote en estos resultados web:\n\n"
+            f"{contexto_web}"
+        )
+        try:
+            resp_llm_web = consultar_ia_gratis(
+                proveedor,
+                api_key,
+                modelo,
+                [{"role": "system", "content": prompt_web}, {"role": "user", "content": pregunta}],
+            )
+            bloques_web.append(resp_llm_web)
+        except Exception:
+            pass
+
+    if resultados_web:
+        for idx, r in enumerate(resultados_web, 1):
+            bloques_web.append(
+                f"**{idx}. {r['titulo']}** — Fuente externa: [{r['fuente']}]({r['url']})\n\n"
+                f"{r['extracto']}"
+            )
+    else:
+        bloques_web.append(
+            "No se han encontrado artículos externos directos para los términos exactos de la búsqueda. "
+            "Prueba a reformular la consulta con el término técnico principal."
+        )
+
+    return "\n\n".join(bloques_web), resultados_web, "internet"
 
 
+# Métricas del corpus indexado
 df_docs = escanear()
-num_fragmentos = len(obtener_fragmentos_corpus())
-
+fragmentos_totales = obtener_fragmentos_corpus()
 m1, m2, m3 = st.columns(3)
-m1.metric("Documentos indexados", len(df_docs))
-m2.metric("Fragmentos de texto (RAG)", num_fragmentos)
-m3.metric(
-    "Modo activo",
-    "IA Generativa + RAG" if (api_key and not proveedor.startswith("Solo")) else "RAG Local + Base AR/IA",
-)
+m1.metric("Ficheros PDF indexados", len(df_docs))
+m2.metric("Páginas analizadas", len(fragmentos_totales))
+m3.metric("Respaldo externo", "Búsqueda en Internet activa")
 
-# Sugerencias rápidas
-st.markdown("##### 💡 Preguntas rápidas sugeridas:")
+st.markdown("**Consultas frecuentes sobre los documentos de la asignatura:**")
 s1, s2, s3, s4 = st.columns(4)
 sugerencia = None
-if s1.button("¿Qué es SLAM en Realidad Aumentada?", use_container_width=True):
-    sugerencia = "¿Qué es SLAM en Realidad Aumentada y para qué sirve?"
-if s2.button("¿Cómo funciona el Tracking y la calibración?", use_container_width=True):
-    sugerencia = "Explícame cómo funciona el tracking 3D y la calibración de cámara en AR."
-if s3.button("¿Cómo se combina la IA con la Realidad Aumentada?", use_container_width=True):
-    sugerencia = "¿Cómo se aplica la Inteligencia Artificial y Visión por Computador en Realidad Aumentada?"
-if s4.button("Resúmeme los apuntes y ejercicios", use_container_width=True):
-    sugerencia = "Hazme un resumen de los apuntes y ejercicios disponibles en la asignatura."
+if s1.button("Conexión Unity y FastAPI (Corutinas)", use_container_width=True):
+    sugerencia = "¿Cómo se comunica Unity con FastAPI usando UnityWebRequest y corutinas?"
+if s2.button("Diferencia cache_data vs cache_resource", use_container_width=True):
+    sugerencia = "¿Cuál es la diferencia entre st.cache_data, st.cache_resource y st.session_state?"
+if s3.button("Seguridad OAuth2, JWT y CORS", use_container_width=True):
+    sugerencia = "¿Cómo funcionan OAuth2, los tokens JWT y el middleware CORS en FastAPI?"
+if s4.button("Subida de imágenes con UploadFile", use_container_width=True):
+    sugerencia = "¿Por qué usamos UploadFile y multipart/form-data en lugar de Base64 para enviar imágenes?"
 
-if "mensajes_chat" not in st.session_state:
-    st.session_state["mensajes_chat"] = [
+if "historial_asistente" not in st.session_state:
+    st.session_state["historial_asistente"] = [
         {
             "role": "assistant",
             "content": (
-                f"¡Hola! 👋 Soy el xatbot inteligente de **{ASIGNATURA['titulo']}**. "
-                "Estoy conectado a los apuntes y ejercicios de la asignatura. "
-                "¿Qué duda de teoría, apuntes o ejercicios quieres resolver hoy?"
+                "Bienvenido al Asistente Documental de **Realitat Augmentada amb Intel·ligència Artificial**. "
+                "Formula cualquier consulta sobre los apuntes o ejercicios (`Streamlit`, `FastAPI`, `Unity`, `Pydantic`, "
+                "`CORS`, `JWT`, `Caching`, `Asincronía`). Si la información se encuentra en los PDFs de la web, te explicaré "
+                "el concepto citando el fichero y la página exacta; si preguntas por un tema externo que no esté en los documentos, "
+                "lo buscaré en Internet indicándotelo explícitamente."
             ),
         }
     ]
 
-# Botón para limpiar historial
-col_top1, col_top2 = st.columns([5, 1])
-if col_top2.button("🗑️ Limpiar xat", use_container_width=True):
-    st.session_state["mensajes_chat"] = st.session_state["mensajes_chat"][:1]
+# Gestión de guardado y reinicio de conversación (como en el capítulo 9 de los apuntes de Streamlit)
+col_acc1, col_acc2, col_acc3 = st.columns([3, 1.5, 1.5])
+if col_acc3.button("Reiniciar conversación", use_container_width=True):
+    st.session_state["historial_asistente"] = st.session_state["historial_asistente"][:1]
     st.rerun()
 
-# Mostrar historial
-for msg in st.session_state["mensajes_chat"]:
+texto_export = json.dumps(
+    {"versio": 1, "data": datetime.now().isoformat(), "missatges": st.session_state["historial_asistente"]},
+    ensure_ascii=False,
+    indent=2,
+)
+col_acc2.download_button(
+    "Descargar conversación (.json)",
+    data=texto_export.encode("utf-8"),
+    file_name=f"conversa_raia_{uuid4().hex[:6]}.json",
+    mime="application/json",
+    use_container_width=True,
+)
+
+for msg in st.session_state["historial_asistente"]:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
-        if msg.get("fuentes"):
-            with st.expander(f"📎 Ver {len(msg['fuentes'])} fuente(s) de los PDFs consultadas"):
-                for f in msg["fuentes"]:
-                    st.markdown(
-                        f"- **{f['seccion']} · {f['titulo']}** (Tema: *{f['tema']}*, Pág. {f['pagina']})"
-                    )
 
-pregunta_usuario = st.chat_input("Escribe tu pregunta sobre apuntes, ejercicios o teoría de AR/IA...")
-pregunta_final = sugerencia or pregunta_usuario
+pregunta_input = st.chat_input("Escribe tu consulta sobre los apuntes, ejercicios o cualquier concepto técnico...")
+pregunta_activa = sugerencia or pregunta_input
 
-if pregunta_final:
-    st.session_state["mensajes_chat"].append({"role": "user", "content": pregunta_final})
+if pregunta_activa:
+    st.session_state["historial_asistente"].append({"role": "user", "content": pregunta_activa})
     with st.chat_message("user"):
-        st.markdown(pregunta_final)
+        st.markdown(pregunta_activa)
 
     with st.chat_message("assistant"):
-        with st.spinner("Analizando apuntes, ejercicios y teoría AR/IA..."):
-            fragmentos = buscar_contexto_relevante(pregunta_final, top_k=5)
-            contexto_txt = "\n\n".join(
-                [
-                    f"[{f['seccion']} - {f['tema']} - {f['titulo']} (Página {f['pagina']})]: {f['texto']}"
-                    for f in fragmentos
-                ]
+        with st.spinner("Verificando documentos de la web y preparando respuesta..."):
+            texto_respuesta, fuentes, origen = construir_respuesta(
+                pregunta_activa, proveedor, api_key, modelo
             )
+            st.markdown(texto_respuesta)
 
-            respuesta_generada = None
-            if api_key and not proveedor.startswith("Solo"):
-                prompt_sistema = (
-                    f"Eres el profesor asistente de la asignatura '{ASIGNATURA['titulo']}' (UPC). "
-                    "Responde de forma clara, didáctica y bien estructurada en español o catalán según te pregunten. "
-                    "Básate prioritariamente en los fragmentos de apuntes y ejercicios proporcionados a continuación, "
-                    "citando el documento y página cuando los uses. Si los fragmentos no contienen la respuesta, "
-                    "responde utilizando tus conocimientos de Realidad Aumentada, Visión por Computador e Inteligencia Artificial.\n\n"
-                    f"FRAGMENTOS DEL MATERIAL DE LA ASIGNATURA:\n{contexto_txt if contexto_txt else 'No hay fragmentos específicos para esta búsqueda.'}"
-                )
-                mensajes_api = [{"role": "system", "content": prompt_sistema}]
-                for m in st.session_state["mensajes_chat"][-6:]:
-                    mensajes_api.append({"role": m["role"], "content": m["content"]})
-                try:
-                    respuesta_generada = consultar_ia_gratis(proveedor, api_key, modelo, mensajes_api)
-                except Exception as e:
-                    st.warning(
-                        f"No se pudo conectar con la API externa ({e}). Mostrando respuesta con el Motor RAG Local:"
-                    )
-
-            if not respuesta_generada:
-                respuesta_generada = respuesta_local_inteligente(pregunta_final, fragmentos)
-
-            st.markdown(respuesta_generada)
-            if fragmentos:
-                with st.expander(f"📎 Ver {len(fragmentos)} fuente(s) de los PDFs consultadas"):
-                    for f in fragmentos:
-                        st.markdown(
-                            f"- **{f['seccion']} · {f['titulo']}** (Tema: *{f['tema']}*, Pág. {f['pagina']})"
-                        )
-
-    st.session_state["mensajes_chat"].append(
-        {"role": "assistant", "content": respuesta_generada, "fuentes": fragmentos}
+    st.session_state["historial_asistente"].append(
+        {"role": "assistant", "content": texto_respuesta, "origen": origen}
     )

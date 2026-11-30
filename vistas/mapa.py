@@ -1,25 +1,48 @@
 import streamlit as st
 
 from config import ASIGNATURA
-from utils import SECCIONES, escanear, obtener_progreso
+from utils import SECCIONES, cabecera_universitaria, escanear, obtener_progreso
 
-st.markdown(
-    """
-    <div class="raia-hero" style="padding: 1.5rem 2rem;">
-        <span class="raia-badge">ARQUITECTURA DE CONTENIDOS</span>
-        <span class="raia-badge">GRAFO DINÁMICO</span>
-        <h1>🕸️ Mapa Interactivo de la Asignatura</h1>
-        <p style="margin-bottom:0;">
-            Visualización en tiempo real de la estructura de carpetas, temas, apuntes y ejercicios.
-        </p>
-    </div>
-    """,
-    unsafe_allow_html=True,
+cabecera_universitaria(
+    kicker="ARQUITECTURA DEL PROJECTE I ESTRUCTURA DOCUMENTAL",
+    titulo="Arquitectura del Sistema y Mapa de Contenidos",
+    subtitulo=(
+        "Diagrama de la arquitectura cliente-servidor desacoplada del proyecto (Unity, FastAPI y Streamlit) "
+        "y estructura jerárquica de los documentos disponibles en el repositorio."
+    ),
 )
+
+st.subheader("1. Arquitectura Cliente-Servidor Desacoplada del Proyecto")
+st.caption("Esquema técnico basado en: Desenvolupament Backend amb FastAPI.pdf (pág. 1) y Connexio entre Unity i FastAPI.pdf")
+
+dot_arq = """
+digraph Arquitectura {
+    rankdir=LR;
+    bgcolor="transparent";
+    node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=11, color="#005A9C", penwidth=1.4];
+    edge [fontname="Helvetica", fontsize=10, color="#475569", penwidth=1.2];
+
+    unity [label="1. Entorn Immersiu 3D\\nUnity (C#)\\nUnityWebRequest / Corutines", fillcolor="#E0F2FE", fontcolor="#0F172A"];
+    streamlit [label="3. Panell Web de Suport\\nStreamlit (Python)\\nsession_state / cache_data", fillcolor="#E0F2FE", fontcolor="#0F172A"];
+    fastapi [label="2. Servidor Central (Backend)\\nFastAPI + Uvicorn (ASGI)\\nPydantic / OAuth2 JWT / CORS", fillcolor="#005A9C", fontcolor="white"];
+    ia [label="Mòdul d'IA i Visió\\nPyTorch / YOLO / Pillow\\n@lru_cache (SHA-256)", fillcolor="#F1F5F9", fontcolor="#0F172A"];
+    db [label="Persistència de Dades\\nobres.xlsx (Pandas / OpenPyXL)\\no PostgreSQL / MongoDB", fillcolor="#F1F5F9", fontcolor="#0F172A"];
+
+    unity -> fastapi [label="HTTP GET / POST\\nJSON / multipart"];
+    fastapi -> unity [label="JSONResponse\\n200 OK / 422 / 401"];
+    streamlit -> fastapi [label="requests.get / post"];
+    fastapi -> ia [label="Bytes imatge en RAM\\n(UploadFile)"];
+    fastapi -> db [label="CRUD / Lectura i Escriptura"];
+}
+"""
+st.graphviz_chart(dot_arq)
+
+st.divider()
+st.subheader("2. Grafo de Documentos del Repositorio Docente")
 
 df = escanear()
 if df.empty:
-    st.info("Todavía no hay documentos en `apuntes/` o `ejercicios/`. El grafo se generará automáticamente al añadir archivos.")
+    st.info("Todavía no hay documentos en el repositorio.")
     st.stop()
 
 completados = obtener_progreso()
@@ -29,40 +52,27 @@ dot = [
     "digraph G {",
     "rankdir=LR;",
     'bgcolor="transparent";',
-    'node [shape=box, style="rounded,filled", fontname="Helvetica", color="#4F46E5", penwidth=1.4];',
-    'edge [color="#94A3B8", penwidth=1.2];',
-    f'raiz [label="{limpio(ASIGNATURA["corto"])}\\n{len(df)} docs", fillcolor="#4F46E5", fontcolor="white"];',
+    'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#005A9C", penwidth=1.3];',
+    'edge [color="#94A3B8", penwidth=1.1];',
+    f'raiz [label="{limpio(ASIGNATURA["corto"])}\\n{len(df)} documentos · {int(df.paginas.sum())} pág.", fillcolor="#005A9C", fontcolor="white"];',
 ]
 
 for clave, (etiqueta, _) in SECCIONES.items():
     sub = df[df.clave == clave]
     if sub.empty:
         continue
-    dot.append(f's_{clave} [label="{etiqueta}\\n{len(sub)} doc. · {int(sub.paginas.sum())} pág.", fillcolor="#C7D2FE", fontcolor="#1E1B4B"];')
+    dot.append(
+        f's_{clave} [label="{etiqueta}\\n{len(sub)} doc. · {int(sub.paginas.sum())} pág.", fillcolor="#E0F2FE", fontcolor="#0F172A"];'
+    )
     dot.append(f"raiz -> s_{clave};")
-    for i, (tema, grupo) in enumerate(sub.groupby("tema", sort=False)):
-        n = len(grupo)
-        hechos = sum(1 for r in grupo.ruta if r in completados)
-        color_nodo = "#A7F3D0" if hechos == n and n > 0 else "#EEF2FF"
+    for i, r in enumerate(sub.itertuples()):
+        hecho = r.ruta in completados
+        color_nodo = "#DCFCE7" if hecho else "#FFFFFF"
+        estado = "Completado" if hecho else f"{r.paginas} pág."
         dot.append(
-            f't_{clave}_{i} [label="{limpio(tema)}\\n{hechos}/{n} completados", fillcolor="{color_nodo}", fontcolor="#0F172A"];'
+            f'd_{clave}_{i} [label="{limpio(r.titulo)}\\n({estado})", fillcolor="{color_nodo}", fontcolor="#0F172A"];'
         )
-        dot.append(f"s_{clave} -> t_{clave}_{i};")
+        dot.append(f"s_{clave} -> d_{clave}_{i};")
 dot.append("}")
 
 st.graphviz_chart("\n".join(dot))
-
-st.subheader("📊 Matriz de Documentos y Páginas por Tema")
-c1, c2 = st.columns(2)
-with c1:
-    st.caption("Nº de documentos por tema y sección")
-    st.dataframe(
-        df.pivot_table(index="tema", columns="seccion", values="fichero", aggfunc="count", fill_value=0),
-        use_container_width=True,
-    )
-with c2:
-    st.caption("Nº de páginas totales por tema y sección")
-    st.dataframe(
-        df.pivot_table(index="tema", columns="seccion", values="paginas", aggfunc="sum", fill_value=0),
-        use_container_width=True,
-    )
