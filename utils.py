@@ -18,6 +18,33 @@ SECCIONES = {
 }
 IGNORAR = {".gitkeep", ".DS_Store", "Thumbs.db"}
 
+TEMES_VISUALS = {
+    "Blau Tecnològic": {
+        "primari": "#0284C7",
+        "secundari": "#1E3A8A",
+        "fons_fosc": "#0B132B",
+        "accent": "#38BDF8",
+        "vora": "#BAE6FD",
+        "fons_suau": "#F0F9FF",
+    },
+    "Índigo Espacial": {
+        "primari": "#4F46E5",
+        "secundari": "#312E81",
+        "fons_fosc": "#0F1026",
+        "accent": "#818CF8",
+        "vora": "#C7D2FE",
+        "fons_suau": "#EEF2FF",
+    },
+    "Maragda Digital": {
+        "primari": "#0D9488",
+        "secundari": "#115E59",
+        "fons_fosc": "#071C1A",
+        "accent": "#2DD4BF",
+        "vora": "#99F6E4",
+        "fons_suau": "#F0FDFA",
+    },
+}
+
 STOPWORDS = {
     "de", "la", "que", "el", "en", "y", "a", "los", "del", "se", "las", "por", "un", "para",
     "con", "no", "una", "su", "al", "lo", "como", "mas", "pero", "sus", "le", "ya",
@@ -40,7 +67,6 @@ STOPWORDS = {
 
 
 def normalizar(texto):
-    """Elimina accents i passa a minúscules per a comparacions robustes."""
     s = str(texto).lower()
     return "".join(
         c for c in unicodedata.normalize("NFD", s)
@@ -122,7 +148,6 @@ def escanear():
 
 @st.cache_data(ttl=60, show_spinner=False)
 def obtener_fragmentos_corpus():
-    """Indexa totes les pàgines de tots els PDFs d'apunts i exercicis."""
     df = escanear()
     fragmentos = []
     for r in df.itertuples():
@@ -163,17 +188,12 @@ def obtener_fragmentos_corpus():
 
 
 def extraer_terminos_consulta(pregunta):
-    """Extreu termes clau nets de la pregunta de l'usuari."""
     q_norm = normalizar(pregunta)
     tokens = re.findall(r"[a-z0-9_.\-]{2,}", q_norm)
-    terminos = [t for t in tokens if t not in STOPWORDS and len(t) >= 2]
-    return terminos
+    return [t for t in tokens if t not in STOPWORDS and len(t) >= 2]
 
 
 def buscar_contexto_relevante(pregunta, top_k=4):
-    """
-    Cerca als documents pujats a la web prioritzant pàgines on es defineix o resol el concepte.
-    """
     fragmentos = obtener_fragmentos_corpus()
     if not fragmentos:
         return []
@@ -196,8 +216,6 @@ def buscar_contexto_relevante(pregunta, top_k=4):
                 coincidencias_distintas += 1
                 peso_termino = 3.5 if len(tok) >= 5 else 2.0
                 score += peso_termino + min(apariciones, 6) * 0.6
-
-                # Bonificar pàgines que contenen definicions explícites ("tok es un...", "que es tok")
                 if re.search(rf"\b{re.escape(tok)}\s+(es\s+un|es\s+una|es\s+el|es\s+la|permet|serveix|consisteix)", txt_norm):
                     score += 5.0
             if tok in tit_norm:
@@ -217,10 +235,6 @@ def buscar_contexto_relevante(pregunta, top_k=4):
 
 
 def buscar_en_internet(pregunta):
-    """
-    Consulta gratuïta a Internet (APIs obertes de Viquipèdia CA/ES/EN i DuckDuckGo)
-    sense clau API quan la informació no es troba als documents de la web.
-    """
     terminos = extraer_terminos_consulta(pregunta)
     consulta_limpia = " ".join(terminos) if terminos else pregunta.strip()
     resultados = []
@@ -234,7 +248,7 @@ def buscar_en_internet(pregunta):
                 + urllib.parse.quote(q_try)
                 + "&format=json&no_html=1&skip_disambig=1"
             )
-            req = urllib.request.Request(url_ddg, headers={"User-Agent": "RAIA-AcademicPortal/3.0"})
+            req = urllib.request.Request(url_ddg, headers={"User-Agent": "RAIA-AcademicPortal/4.0"})
             with urllib.request.urlopen(req, timeout=6) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 abstract = (data.get("AbstractText") or "").strip()
@@ -259,7 +273,7 @@ def buscar_en_internet(pregunta):
                 f"action=query&prop=extracts&exintro=1&explaintext=1"
                 f"&generator=search&gsrsearch={q_enc}&gsrlimit=2&format=json"
             )
-            req = urllib.request.Request(url_wiki, headers={"User-Agent": "RAIA-AcademicPortal/3.0"})
+            req = urllib.request.Request(url_wiki, headers={"User-Agent": "RAIA-AcademicPortal/4.0"})
             with urllib.request.urlopen(req, timeout=7) as resp:
                 data = json.loads(resp.read().decode("utf-8"))
                 paginas = list(data.get("query", {}).get("pages", {}).values())
@@ -282,7 +296,6 @@ def buscar_en_internet(pregunta):
 
 
 def consultar_ia_gratis(proveedor, api_key, modelo, mensajes):
-    """Connecta amb Groq, Ollama local o Gemini seguint l'arquitectura dels apunts."""
     if proveedor.startswith("Ollama"):
         url = "http://127.0.0.1:11434/v1/chat/completions"
         payload = {
@@ -313,7 +326,7 @@ def consultar_ia_gratis(proveedor, api_key, modelo, mensajes):
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {api_key}",
-            "User-Agent": "RAIA-Portal/3.0",
+            "User-Agent": "RAIA-Portal/4.0",
         }
         req = urllib.request.Request(
             url, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
@@ -347,180 +360,391 @@ def obtener_progreso():
     return st.session_state["completados"]
 
 
-def alternar_completado(ruta):
+def obtener_historial_estudiant():
+    if "historial_estudiant" not in st.session_state:
+        st.session_state["historial_estudiant"] = {
+            "tests_completats": 0,
+            "millor_nota_test": 0.0,
+            "reptes_codi_superats": set(),
+            "simulacions_executades": 0,
+            "consultes_ia": 0,
+            "notes_personals": "",
+        }
+    return st.session_state["historial_estudiant"]
+
+
+def alternar_completado(ruta, titulo=""):
     comp = obtener_progreso()
     if ruta in comp:
         comp.remove(ruta)
+        st.toast(f"Document marcat com a pendent: {titulo or ruta}")
     else:
         comp.add(ruta)
+        st.toast(f"Document completat i registrat al teu expedient: {titulo or ruta}")
+
+
+def html_limpio(bloque_html):
+    """Elimina la indentació de cada línia perquè Markdown no interpreti mai l'HTML com un bloc de codi."""
+    lineas = [l.strip() for l in bloque_html.strip().splitlines() if l.strip()]
+    return "\n".join(lineas)
 
 
 def cabecera_universitaria(kicker, titulo, subtitulo, meta=""):
-    """Renderitza una capçalera acadèmica moderna amb un banner arquitectònic estilitzat."""
-    meta_html = f'<div class="uni-meta">{meta}</div>' if meta else ""
-    kicker_html = f'<div class="uni-kicker">{kicker}</div>' if kicker else ""
-    st.markdown(
+    """Renderitza una capçalera acadèmica moderna i dinàmica sense cap error d'indentació HTML."""
+    meta_block = f'<div class="uni-meta">{meta}</div>' if meta else ""
+    kicker_block = f'<div class="uni-kicker">{kicker}</div>' if kicker else ""
+    html = html_limpio(
         f"""
         <div class="uni-banner">
-            <div class="uni-banner-grid"></div>
-            <div class="uni-banner-content">
-                {kicker_html}
-                <h1>{titulo}</h1>
-                <p>{subtitulo}</p>
-                {meta_html}
-            </div>
+        <div class="uni-banner-glow"></div>
+        <div class="uni-banner-grid"></div>
+        <div class="uni-banner-content">
+        {kicker_block}
+        <h1>{titulo}</h1>
+        <p>{subtitulo}</p>
+        {meta_block}
         </div>
-        """,
+        </div>
+        """
+    )
+    st.markdown(html, unsafe_allow_html=True)
+
+
+def avis_personalitzat(tipus, titol, missatge):
+    """Renderitza un avís interactiu amb disseny d'alta qualitat en lloc de les alertes planes."""
+    classes = {
+        "exit": ("avis-card avis-exit", "VERIFICAT"),
+        "info": ("avis-card avis-info", "INFORMACIÓ"),
+        "alerta": ("avis-card avis-alerta", "ATENCIÓ"),
+        "error": ("avis-card avis-error", "ERROR DETECTAT"),
+    }
+    cls, badge = classes.get(tipus, classes["info"])
+    html = html_limpio(
+        f"""
+        <div class="{cls}">
+        <div class="avis-header"><span class="avis-badge">{badge}</span><strong>{titol}</strong></div>
+        <div class="avis-body">{missatge}</div>
+        </div>
+        """
+    )
+    st.markdown(html, unsafe_allow_html=True)
+
+
+@st.dialog("Inspecció i Fitxa Tècnica del Document", width="large")
+def modal_inspeccio_document(r_dict):
+    ruta = BASE / r_dict["ruta"]
+    st.markdown(
+        html_limpio(
+            f"""
+            <div style="margin-bottom:0.8rem;">
+            <span class="upc-tag-blue">{r_dict['seccion'].upper()}</span>
+            <span class="upc-tag">{r_dict['paginas']} PÀGINES</span>
+            <span class="upc-tag">{r_dict['palabras']:,} PARAULES</span>
+            <span class="upc-tag">~{r_dict['minutos']} MIN LECTURA</span>
+            </div>
+            """
+        ),
         unsafe_allow_html=True,
     )
+    st.subheader(r_dict["titulo"])
+    st.caption(f"Fitxer original: `{r_dict['fichero']}` · Mida: {r_dict['kb']:,.1f} KB")
+
+    if r_dict["tipo"] == "pdf" and ruta.exists():
+        textos = extraer_paginas_pdf(r_dict["ruta"], ruta.stat().st_mtime)
+        if textos:
+            num_p = st.slider("Previsualitzar text extret de la pàgina:", 1, len(textos), 1)
+            st.text_area(
+                f"Contingut textual indexat (Pàgina {num_p} de {len(textos)})",
+                value=textos[num_p - 1].strip(),
+                height=210,
+            )
+        if st.checkbox("Carregar visor PDF gràfic complet dins d'aquesta finestra", value=False):
+            mostrar_pdf(ruta)
+
+
+def obtener_paleta_activa():
+    nom_tema = st.session_state.get("tema_visual", "Blau Tecnològic")
+    return TEMES_VISUALS.get(nom_tema, TEMES_VISUALS["Blau Tecnològic"])
 
 
 def inyectar_css():
-    st.markdown(
-        """
+    paleta = obtener_paleta_activa()
+    primari = paleta["primari"]
+    secundari = paleta["secundari"]
+    fons_fosc = paleta["fons_fosc"]
+    accent = paleta["accent"]
+    vora = paleta["vora"]
+    fons_suau = paleta["fons_suau"]
+
+    css = html_limpio(
+        f"""
         <style>
-        .stApp {
-            background: linear-gradient(180deg, #F1F5F9 0%, #F8FAFC 350px, #F8FAFC 100%);
-        }
-        .block-container {
+        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+        :root {{
+            --raia-primary: {primari};
+            --raia-secondary: {secundari};
+            --raia-dark: {fons_fosc};
+            --raia-accent: {accent};
+            --raia-border: {vora};
+            --raia-soft: {fons_suau};
+        }}
+
+        html, body, [class*="css"], .stApp {{
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
+        }}
+
+        code, pre, .stCodeBlock {{
+            font-family: 'JetBrains Mono', monospace !important;
+        }}
+
+        .stApp {{
+            background: radial-gradient(circle at 92% 0%, {fons_suau} 0%, transparent 42%),
+                        radial-gradient(circle at 4% 12%, {fons_suau} 0%, transparent 38%),
+                        #F8FAFC;
+        }}
+
+        .block-container {{
             padding-top: 1.5rem;
             padding-bottom: 3.5rem;
-            max-width: 1260px;
-        }
-        h1, h2, h3, h4 {
+            max-width: 1280px;
+        }}
+
+        h1, h2, h3, h4 {{
             color: #0F172A;
-            letter-spacing: -0.35px;
+            letter-spacing: -0.025em;
             font-weight: 700;
-        }
-        /* Banner acadèmic modern amb malla arquitectònica */
-        .uni-banner {
+        }}
+
+        /* Banner dinàmic amb animació suau */
+        @keyframes bannerGradient {{
+            0% {{ background-position: 0% 50%; }}
+            50% {{ background-position: 100% 50%; }}
+            100% {{ background-position: 0% 50%; }}
+        }}
+
+        .uni-banner {{
             position: relative;
-            background: linear-gradient(135deg, #0B192C 0%, #102C57 52%, #005A9C 100%);
-            border-radius: 14px;
-            padding: 2.1rem 2.4rem;
-            margin-bottom: 1.6rem;
+            background: linear-gradient(130deg, {fons_fosc} 0%, {secundari} 50%, {primari} 100%);
+            background-size: 200% 200%;
+            animation: bannerGradient 14s ease infinite;
+            border-radius: 16px;
+            padding: 2.2rem 2.5rem;
+            margin-bottom: 1.65rem;
             color: #FFFFFF;
             overflow: hidden;
-            box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.25);
-            border: 1px solid rgba(255, 255, 255, 0.12);
-        }
-        .uni-banner-grid {
+            box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.28);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }}
+
+        .uni-banner-glow {{
+            position: absolute;
+            top: -50%;
+            right: -10%;
+            width: 380px;
+            height: 380px;
+            background: radial-gradient(circle, {accent}33 0%, transparent 70%);
+            pointer-events: none;
+        }}
+
+        .uni-banner-grid {{
             position: absolute;
             inset: 0;
             background-image:
                 linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
                 linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
-            background-size: 32px 32px;
-            mask-image: radial-gradient(ellipse at 80% 30%, black 20%, transparent 75%);
+            background-size: 28px 28px;
+            mask-image: radial-gradient(ellipse at 78% 35%, black 15%, transparent 75%);
             pointer-events: none;
-        }
-        .uni-banner-content {
+        }}
+
+        .uni-banner-content {{
             position: relative;
             z-index: 2;
-        }
-        .uni-kicker {
+        }}
+
+        .uni-kicker {{
             display: inline-block;
-            font-size: 0.73rem;
+            font-size: 0.72rem;
             font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #38BDF8;
-            background: rgba(56, 189, 248, 0.12);
-            border: 1px solid rgba(56, 189, 248, 0.3);
-            padding: 4px 12px;
+            letter-spacing: 0.11em;
+            color: {accent};
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            padding: 4px 13px;
             border-radius: 999px;
-            margin-bottom: 0.75rem;
-        }
-        .uni-banner h1 {
-            font-size: 2.05rem !important;
+            margin-bottom: 0.8rem;
+        }}
+
+        .uni-banner h1 {{
+            font-size: 2.15rem !important;
             color: #FFFFFF !important;
-            margin: 0 0 0.55rem 0 !important;
-            line-height: 1.22;
-        }
-        .uni-banner p {
-            color: #E2E8F0;
-            font-size: 1rem;
-            line-height: 1.55;
+            margin: 0 0 0.6rem 0 !important;
+            line-height: 1.2;
+            font-weight: 800 !important;
+        }}
+
+        .uni-banner p {{
+            color: rgba(241, 245, 249, 0.93);
+            font-size: 1.01rem;
+            line-height: 1.6;
             margin: 0;
-            max-width: 900px;
-        }
-        .uni-meta {
-            margin-top: 1.1rem;
-            padding-top: 0.8rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            max-width: 920px;
+        }}
+
+        .uni-meta {{
+            margin-top: 1.15rem;
+            padding-top: 0.85rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
             font-size: 0.83rem;
-            color: #BAE6FD;
-            font-weight: 500;
-        }
+            color: {vora};
+            font-weight: 600;
+        }}
+
         /* Etiquetes tècniques */
-        .upc-tag {
+        .upc-tag {{
             display: inline-block;
             background: #F1F5F9;
             color: #1E293B;
             border: 1px solid #CBD5E1;
-            padding: 3px 10px;
+            padding: 3px 11px;
             border-radius: 6px;
-            font-size: 0.74rem;
+            font-size: 0.73rem;
             font-weight: 600;
-            letter-spacing: 0.02em;
-            margin-right: 6px;
-            margin-bottom: 6px;
-        }
-        .upc-tag-blue {
-            display: inline-block;
-            background: #E0F2FE;
-            color: #0369A1;
-            border: 1px solid #BAE6FD;
-            padding: 3px 10px;
-            border-radius: 6px;
-            font-size: 0.74rem;
-            font-weight: 700;
             letter-spacing: 0.03em;
             margin-right: 6px;
             margin-bottom: 6px;
-        }
-        .upc-tag-green {
+        }}
+
+        .upc-tag-blue {{
+            display: inline-block;
+            background: {fons_suau};
+            color: {primari};
+            border: 1px solid {vora};
+            padding: 3px 11px;
+            border-radius: 6px;
+            font-size: 0.73rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }}
+
+        .upc-tag-green {{
             display: inline-block;
             background: #DCFCE7;
             color: #15803D;
-            border: 1px solid #BBF7D0;
-            padding: 3px 10px;
+            border: 1px solid #86EFAC;
+            padding: 3px 11px;
             border-radius: 6px;
-            font-size: 0.74rem;
+            font-size: 0.73rem;
             font-weight: 700;
             margin-right: 6px;
             margin-bottom: 6px;
-        }
-        /* Mètriques amb estil de panell acadèmic */
-        [data-testid="stMetric"] {
-            background: #FFFFFF;
+        }}
+
+        .upc-tag-amber {{
+            display: inline-block;
+            background: #FEF3C7;
+            color: #B45309;
+            border: 1px solid #FDE68A;
+            padding: 3px 11px;
+            border-radius: 6px;
+            font-size: 0.73rem;
+            font-weight: 700;
+            margin-right: 6px;
+            margin-bottom: 6px;
+        }}
+
+        /* Avisos personalitzats (custom alerts) */
+        .avis-card {{
             border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin: 0.75rem 0;
+            border: 1px solid #E2E8F0;
+            border-left-width: 5px;
+            background: #FFFFFF;
+            box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
+        }}
+        .avis-header {{
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 0.35rem;
+            font-size: 0.95rem;
+            color: #0F172A;
+        }}
+        .avis-badge {{
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 4px;
+            letter-spacing: 0.06em;
+        }}
+        .avis-body {{
+            font-size: 0.9rem;
+            color: #334155;
+            line-height: 1.55;
+        }}
+        .avis-exit {{ border-left-color: #10B981; background: #F0FDF4; }}
+        .avis-exit .avis-badge {{ background: #DCFCE7; color: #047857; }}
+        .avis-info {{ border-left-color: {primari}; background: {fons_suau}; }}
+        .avis-info .avis-badge {{ background: #FFFFFF; color: {primari}; border: 1px solid {vora}; }}
+        .avis-alerta {{ border-left-color: #F59E0B; background: #FFFBEB; }}
+        .avis-alerta .avis-badge {{ background: #FEF3C7; color: #B45309; }}
+        .avis-error {{ border-left-color: #EF4444; background: #FEF2F2; }}
+        .avis-error .avis-badge {{ background: #FEE2E2; color: #B91C1C; }}
+
+        /* Mètriques amb micro-interacció */
+        [data-testid="stMetric"] {{
+            background: #FFFFFF;
+            border-radius: 14px;
             padding: 16px 20px;
             border: 1px solid #E2E8F0;
-            border-top: 3px solid #005A9C;
-            box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.05);
-            transition: transform 0.16s ease, box-shadow 0.16s ease;
-        }
-        [data-testid="stMetric"]:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 10px 20px -6px rgba(0, 90, 156, 0.14);
-        }
-        /* Targetes i contenidors amb micro-interacció */
-        [data-testid="stVerticalBlockBorderWrapper"] {
-            border-radius: 12px !important;
+            border-top: 4px solid {primari};
+            box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.05);
+            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
+        }}
+        [data-testid="stMetric"]:hover {{
+            transform: translateY(-3px);
+            box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.12);
+        }}
+
+        /* Contenidors i targetes interactives */
+        [data-testid="stVerticalBlockBorderWrapper"] {{
+            border-radius: 14px !important;
             border-color: #E2E8F0 !important;
             background: #FFFFFF;
-            box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.04);
-            transition: border-color 0.18s ease, box-shadow 0.18s ease;
-        }
-        [data-testid="stVerticalBlockBorderWrapper"]:hover {
-            border-color: #93C5FD !important;
-            box-shadow: 0 8px 20px -6px rgba(0, 90, 156, 0.1);
-        }
+            box-shadow: 0 3px 10px -3px rgba(15, 23, 42, 0.04);
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:hover {{
+            border-color: {vora} !important;
+            box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.1);
+        }}
+
+        /* Botons més interactius i moderns */
+        .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {{
+            border-radius: 10px !important;
+            font-weight: 600 !important;
+            letter-spacing: -0.01em !important;
+            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        }}
+        .stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {{
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.15) !important;
+        }}
+        .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {{
+            background: linear-gradient(135deg, {secundari} 0%, {primari} 100%) !important;
+            border: none !important;
+            color: #FFFFFF !important;
+        }}
         </style>
-        """,
-        unsafe_allow_html=True,
+        """
     )
+    st.markdown(css, unsafe_allow_html=True)
 
 
 def mostrar_pdf(ruta):
@@ -541,7 +765,7 @@ def tarjeta(r):
     esta_hecho = r.ruta in completados
 
     with st.container(border=True):
-        a, b, c = st.columns([4.8, 1.3, 1.3], vertical_alignment="center")
+        a, b, c, d = st.columns([4.2, 1.2, 1.2, 1.2], vertical_alignment="center")
         badge = (
             '<span class="upc-tag-green">COMPLETAT</span>'
             if esta_hecho
@@ -549,24 +773,27 @@ def tarjeta(r):
         )
         meta = f"{r.tipo.upper()} · {r.kb:,.0f} KB"
         if getattr(r, "paginas", 0) > 0:
-            meta += f" · {r.paginas} pàg. · Lectura estimada: {r.minutos} min"
+            meta += f" · {r.paginas} pàg. · ~{r.minutos} min lectura"
         a.markdown(
             f"{badge} **{r.titulo}**  \n:gray[{meta} · Fitxer: `{r.fichero}`]",
             unsafe_allow_html=True,
         )
 
+        if b.button("Fitxa ràpida", key=f"mod_{r.ruta}", use_container_width=True):
+            modal_inspeccio_document(r._asdict())
+
         label_btn = "Desmarcar" if esta_hecho else "Marcar llegit"
-        if b.button(
+        if c.button(
             label_btn,
             key=f"chk_{r.ruta}",
             use_container_width=True,
             type="primary" if esta_hecho else "secondary",
         ):
-            alternar_completado(r.ruta)
+            alternar_completado(r.ruta, r.titulo)
             st.rerun()
 
-        c.download_button(
-            "Descarregar PDF",
+        d.download_button(
+            "Descarregar",
             ruta.read_bytes(),
             file_name=r.fichero,
             key=f"d_{r.ruta}",
@@ -574,7 +801,7 @@ def tarjeta(r):
         )
 
         if r.tipo == "pdf":
-            if st.toggle("Obrir visor interactiu del document", key=f"v_{r.ruta}"):
+            if st.toggle("Desplegar visor PDF complet en aquesta pàgina", key=f"v_{r.ruta}"):
                 mostrar_pdf(ruta)
         elif r.tipo in ("png", "jpg", "jpeg"):
             st.image(str(ruta))
@@ -606,6 +833,7 @@ def biblioteca(clave, descripcion):
     if col_p2.button("Completar tots", key=f"all_{clave}", use_container_width=True):
         for r in df.ruta:
             completados.add(r)
+        st.toast(f"Tots els documents de {etiqueta} s'han marcat com a completats.")
         st.rerun()
 
     c1, c2 = st.columns([3.5, 1.5])
@@ -619,7 +847,7 @@ def biblioteca(clave, descripcion):
     elif estado == "Completats":
         df = df[df.ruta.isin(completados)]
 
-    st.caption(f"Mostrant {len(df)} document(s) disponibles")
+    st.caption(f"Mostrant {len(df)} document(s) disponibles · Prem «Fitxa ràpida» per obrir la finestra emergent d'inspecció")
     for nombre, grupo in df.groupby("tema", sort=False):
         if len(df.tema.unique()) > 1:
             st.subheader(nombre)
