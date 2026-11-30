@@ -3,171 +3,170 @@ import streamlit as st
 from utils import cabecera_universitaria
 
 cabecera_universitaria(
-    kicker="AVALUACIÓ FORMATIVA OFICIAL · BASADA EN ELS DOCUMENTS DEL CURS",
-    titulo="Cuestionario de Autoevaluación de la Asignatura",
+    kicker="AVALUACIÓ FORMATIVA BASADA EN ELS APUNTS",
+    titulo="Qüestionari d'Autoavaluació de l'Assignatura",
     subtitulo=(
-        "Todas las preguntas de este cuestionario han sido extraídas directamente de los apuntes y colecciones "
-        "de problemas subidos a la web: Streamlit (Python), Desenvolupament Backend amb FastAPI, "
-        "Integració de Streamlit amb FastAPI y Connexió entre Unity i FastAPI."
+        "Totes les preguntes d'aquest qüestionari han estat extretes directament dels apunts i col·leccions "
+        "de problemes pujats a la web: Streamlit (Python), Desenvolupament Backend amb FastAPI, "
+        "Integració de Streamlit amb FastAPI i Connexió entre Unity i FastAPI."
     ),
 )
 
 BANCO_PREGUNTAS = [
     {
-        "bloque": "Arquitectura & Integració",
-        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pág. 1) / Integracio de Streamlit amb FastAPI.pdf (pág. 1-2)",
-        "pregunta": "En la arquitectura cliente-servidor desacoplada de la asignatura, ¿cuál es el rol exacto de cada una de las tres tecnologías principales?",
+        "bloque": "Arquitectura i Integració",
+        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pàg. 1) / Integracio de Streamlit amb FastAPI.pdf (pàg. 1-2)",
+        "pregunta": "En l'arquitectura client-servidor desacoblada del projecte, quin és el rol exacte de cadascuna de les tres tecnologies principals?",
         "opciones": [
-            "Unity (C#) es el entorno inmersivo 3D (frontend interactivo), FastAPI (Python) es el servidor central y motor de IA (backend), y Streamlit (Python) es el panel web de soporte y pruebas.",
-            "Unity ejecuta las redes neuronales en Python, FastAPI dibuja la escena 3D y Streamlit actúa como base de datos relacional.",
-            "Tanto Unity como FastAPI se ejecutan dentro del navegador del usuario mediante WebSockets sin necesidad de peticiones HTTP.",
-            "Streamlit compila el código C# de Unity para convertirlo en hojas de cálculo Excel.",
+            "Unity (C#) és l'entorn immersiu 3D (frontend interactiu), FastAPI (Python) és el servidor central i motor d'IA (backend), i Streamlit (Python) és el panell web de suport i proves.",
+            "Unity executa les xarxes neuronals en Python, FastAPI dibuixa l'escena 3D i Streamlit actua com a base de dades relacional.",
+            "Tant Unity com FastAPI s'executen dins del navegador de l'usuari mitjançant WebSockets sense necessitat de peticions HTTP.",
+            "Streamlit compila el codi C# de Unity per convertir-lo en fulls de càlcul Excel.",
         ],
         "correcta": 0,
-        "explicacion": "Según la tabla de arquitectura del proyecto (pág. 1 de 'Desenvolupament Backend amb FastAPI.pdf'), Unity (C#) es el frontend interactiu 3D, FastAPI (Python) el backend i motor d'IA, y Streamlit (Python) el frontend web de proves.",
+        "explicacion": "Segons la taula d'arquitectura del projecte (pàg. 1 de 'Desenvolupament Backend amb FastAPI.pdf'), Unity (C#) és el frontend interactiu 3D, FastAPI (Python) el backend i motor d'IA, i Streamlit (Python) el frontend web de proves.",
     },
     {
         "bloque": "Streamlit · Execució i Estat",
-        "fuente": "Streamlit (Python).pdf (pág. 4-7) / Exercicis Streamlit.pdf (Problema 1 y 2)",
-        "pregunta": "¿Qué ocurre en Streamlit cuando el usuario modifica un filtro o pulsa un botón y cómo afecta a las variables?",
+        "fuente": "Streamlit (Python).pdf (pàg. 4-7) / Exercicis Streamlit.pdf (Problemes 1 i 2)",
+        "pregunta": "Què passa a Streamlit quan l'usuari mou un filtre o prem un botó, i com afecta això a les variables?",
         "opciones": [
-            "El servidor de Streamlit se apaga y borra tanto las variables normales como st.session_state y la memoria caché.",
-            "Streamlit vuelve a ejecutar el archivo Python completo de arriba abajo: las variables normales se reinicializan según el código, pero st.session_state conserva sus valores dentro de la misma sesión y la caché permite recuperar datos de llamadas anteriores.",
-            "Si existe una función decorada con @st.cache_resource, el script de Python ya no se vuelve a ejecutar al mover un filtro.",
-            "st.session_state guarda los datos permanentemente en el disco duro del usuario aunque cierre el navegador.",
+            "El servidor d'Streamlit s'apaga i esborra tant les variables normals com st.session_state i la memòria cau.",
+            "Streamlit torna a executar el fitxer Python sencer de dalt a baix: les variables normals es tornen a assignar segons el codi, però st.session_state conserva els valors dins de la mateixa sessió i la memòria cau permet recuperar dades o recursos de crides anteriors.",
+            "Si hi ha una funció decorada amb @st.cache_resource, el fitxer Python ja no es torna a executar en moure un filtre.",
+            "st.session_state desa les dades permanentment al disc dur de l'usuari encara que tanqui el navegador.",
         ],
         "correcta": 1,
-        "explicacion": "Como detalla la Solución 1 de 'Solucions Exercicis Streamlit.pdf', Streamlit reejecuta el script de arriba abajo en cada interacción; las variables normales se reasignan, st.session_state conserva valores entre reejecuciones de la misma sesión, y la caché evita repetir el cuerpo de la función.",
+        "explicacion": "Com detalla la Solució 1 de 'Solucions Exercicis Streamlit.pdf', Streamlit reexecuta l'script de dalt a baix a cada interacció; les variables normals es reassignen, st.session_state conserva valors entre reexecucions de la mateixa sessió i la memòria cau evita repetir el cos de la funció.",
     },
     {
         "bloque": "Streamlit · Callbacks i Formularis",
-        "fuente": "Streamlit (Python).pdf (pág. 6-7, 11-14) / Exercicis Streamlit.pdf (Problema 2 y 6)",
-        "pregunta": "En un contador en Streamlit donde st.write(st.session_state.peces) se coloca antes del botón, ¿por qué al usar on_click=revisar (Callback) el valor mostrado ya aparece actualizado en el primer clic?",
+        "fuente": "Streamlit (Python).pdf (pàg. 6-7, 11-14) / Exercicis Streamlit.pdf (Problemes 2 i 6)",
+        "pregunta": "En un comptador a Streamlit on st.write(st.session_state.peces) es posa abans del botó, per què en utilitzar on_click=revisar (Callback) el valor mostrat ja surt actualitzat al primer clic?",
         "opciones": [
-            "Porque el callback se ejecuta antes de la reejecución del cuerpo principal del script, de modo que al llegar a st.write() el estado de sesión ya está actualizado.",
-            "Porque on_click evita que el script de Python vuelva a ejecutarse.",
-            "Porque los callbacks modifican el HTML en el navegador sin pasar por el servidor Tornado.",
-            "Porque on_click convierte automáticamente el botón en una base de datos SQL.",
+            "Perquè el callback s'executa abans de la nova execució del cos principal del fitxer, de manera que quan el programa arriba a st.write() l'estat de sessió ja incorpora l'increment.",
+            "Perquè on_click impedeix que el programa de Python es torni a executar.",
+            "Perquè els callbacks modifiquen l'HTML directament al navegador sense passar pel servidor Tornado.",
+            "Perquè on_click converteix automàticament el botó en una base de dades SQL.",
         ],
         "correcta": 0,
-        "explicacion": "Según 'Streamlit (Python).pdf' (pág. 7) y la Solución 2 (Versió C), cuando se produce una acción con callback, Streamlit: 1) actualiza la entrada en st.session_state, 2) ejecuta el callback, y 3) vuelve a ejecutar el programa de arriba abajo.",
+        "explicacion": "Segons 'Streamlit (Python).pdf' (pàg. 7) i la Solució 2 (Versió C), quan es produeix una acció amb callback, Streamlit: 1) actualitza l'entrada a st.session_state, 2) executa el callback, i 3) torna a executar el programa de dalt a baix.",
     },
     {
-        "bloque": "Streamlit · Memòria Cache",
-        "fuente": "Streamlit (Python).pdf (pág. 40-44) / Exercicis Streamlit.pdf (Problema 4, 5 y 7)",
-        "pregunta": "¿Cuál es la diferencia fundamental entre @st.cache_data y @st.cache_resource, y qué ocurre si un argumento empieza por guion bajo (como _treballador_id)?",
+        "bloque": "Streamlit · Memòria Cau",
+        "fuente": "Streamlit (Python).pdf (pàg. 40-44) / Exercicis Streamlit.pdf (Problemes 4, 5 i 7)",
+        "pregunta": "Quina és la diferència fonamental entre @st.cache_data i @st.cache_resource, i què passa si un paràmetre comença per guió baix (com _treballador_id)?",
         "opciones": [
-            "st.cache_data devuelve una copia nueva de datos serializables (DataFrames, listas) en cada Cache Hit, mientras que st.cache_resource devuelve la misma instancia compartida (Singleton, ej. modelos ML). Un prefijo '_' hace que ese argumento NO participe en la clave de caché.",
-            "st.cache_resource hace una copia independiente por usuario y el guion bajo '_' encripta el parámetro por seguridad.",
-            "Ambos decoradores hacen exactamente lo mismo, pero st.cache_data solo funciona con ficheros Excel.",
-            "Si una función tiene @st.cache_data(ttl=300), Streamlit lanza un hilo automático que consulta al servidor cada 5 minutos aunque nadie use la web.",
+            "st.cache_data retorna una còpia nova de dades serialitzables (DataFrames, llistes) a cada Cache Hit, mentre que st.cache_resource retorna la mateixa instància compartida (Singleton, ex. models d'IA). Un prefix '_' fa que aquell argument NO participi en la clau de la memòria cau.",
+            "st.cache_resource fa una còpia independent per a cada usuari i el guió baix '_' encripta el paràmetre per seguretat.",
+            "Tots dos decoradors fan exactament el mateix, però st.cache_data només funciona amb fitxers Excel.",
+            "Si una funció té @st.cache_data(ttl=300), Streamlit executa una consulta automàtica cada 5 minuts encara que ningú toqui la pàgina.",
         ],
         "correcta": 0,
-        "explicacion": "En 'Streamlit (Python).pdf' (pág. 40-44) y en las Soluciones 3 y 4 se explica que st.cache_data retorna copias nuevas, st.cache_resource comparte una única instancia en RAM, y el prefijo '_' excluye al argumento del hash de la clave de caché.",
+        "explicacion": "A 'Streamlit (Python).pdf' (pàg. 40-44) i a les Solucions 3 i 4 s'explica que st.cache_data retorna còpies noves, st.cache_resource comparteix una única instància a la RAM, i el prefix '_' exclou l'argument de la clau de memòria cau.",
     },
     {
         "bloque": "FastAPI · Asincronia i Event Loop",
-        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pág. 18-20) / Exercicis FastAPI.pdf (Problema 1)",
-        "pregunta": "Si declaramos un endpoint con 'async def' en FastAPI pero dentro llamamos dos veces a una función que usa 'time.sleep(2.0)', ¿qué sucede?",
+        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pàg. 18-20) / Exercicis FastAPI.pdf (Problema 1)",
+        "pregunta": "Si declarem un endpoint amb 'async def' a FastAPI però a dins cridem dues vegades una funció que fa servir 'time.sleep(2.0)', què succeeix?",
         "opciones": [
-            "Tarda 4 segundos y bloquea por completo el Event Loop de Uvicorn durante ese tiempo, impidiendo atender a cualquier otro cliente concurrente. Para concurrencia real de 2 segundos debe usarse 'await asyncio.sleep(2.0)' con 'asyncio.gather()'.",
-            "Por el simple hecho de poner 'async def', Python paraleliza automáticamente time.sleep(2.0) en 2 segundos sin bloquear nada.",
-            "FastAPI devuelve un error HTTP 422 Unprocessable Entity.",
-            "Uvicorn reinicia el servidor automáticamente cada vez que detecta time.sleep().",
+            "Triga 4 segons i bloqueja completament l'Event Loop d'Uvicorn durant aquest temps, impedint atendre cap altre client concurrent. Per a concurrència real en 2 segons cal usar 'await asyncio.sleep(2.0)' amb 'asyncio.gather()'.",
+            "Pel simple fet de posar 'async def', Python paral·lelitza automàticament time.sleep(2.0) en 2 segons sense bloquejar res.",
+            "FastAPI retorna un error HTTP 422 Unprocessable Entity.",
+            "Uvicorn reinicia el servidor automàticament cada vegada que detecta time.sleep().",
         ],
         "correcta": 0,
-        "explicacion": "Según el capítulo 3.1 de 'Desenvolupament Backend amb FastAPI.pdf' y el Problema 1 de 'Exercicis FastAPI.pdf', time.sleep() es bloqueante y congela el Event Loop; se debe usar await asyncio.sleep() y asyncio.gather() para ejecutar ambas esperas I/O de forma concurrente en 2 segundos.",
+        "explicacion": "Segons el capítol 3.1 de 'Desenvolupament Backend amb FastAPI.pdf' i el Problema 1 d''Exercicis FastAPI.pdf', time.sleep() és bloquejant i congela l'Event Loop; cal utilitzar await asyncio.sleep() i asyncio.gather() per executar totes dues esperes I/O en paral·lel en 2 segons.",
     },
     {
         "bloque": "FastAPI · Processament d'Imatges i UploadFile",
-        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pág. 28-30) / Exercicis FastAPI.pdf (Problema 2)",
-        "pregunta": "¿Por qué en el endpoint POST /process utilizamos multipart/form-data y la clase UploadFile de FastAPI en lugar de enviar la imagen en Base64 dentro de un JSON?",
+        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pàg. 28-30) / Exercicis FastAPI.pdf (Problema 2)",
+        "pregunta": "Per què a l'endpoint POST /process utilitzem multipart/form-data i la classe UploadFile de FastAPI en lloc d'enviar la imatge en Base64 dins d'un JSON?",
         "opciones": [
-            "Porque Base64 incrementa el tamaño un ~33% y gasta CPU, mientras que UploadFile usa un fichero temporal híbrido que mantiene los datos en RAM solo hasta 1 MB y vuelca el exceso a disco duro, evitando saturar la memoria RAM (Out of Memory).",
-            "Porque JSON no permite cadenas de texto de más de 256 caracteres.",
-            "Porque UploadFile comprime automáticamente las imágenes a formato WebP en la tarjeta gráfica.",
-            "Porque FastAPI no soporta peticiones POST con cuerpo JSON.",
+            "Perquè Base64 incrementa la mida un ~33% i malgasta CPU, mentre que UploadFile utilitza un fitxer temporal híbrid que manté les dades a la memòria RAM només fins a 1 MB i bolca l'excedent al disc dur, evitant esgotar la RAM (Out of Memory).",
+            "Perquè el format JSON no admet cadenes de text de més de 256 caràcters.",
+            "Perquè UploadFile comprimeix automàticament les imatges a format WebP a la targeta gràfica.",
+            "Perquè FastAPI no admet peticions POST amb cos JSON.",
         ],
         "correcta": 0,
-        "explicacion": "En la página 28 de 'Desenvolupament Backend amb FastAPI.pdf' y el Problema 2 de 'Exercicis FastAPI.pdf' se explica que UploadFile mantiene el consumo de RAM controlado con un límite por defecto de 1 MB antes de usar disco temporal.",
+        "explicacion": "A la pàgina 28 de 'Desenvolupament Backend amb FastAPI.pdf' i al Problema 2 d''Exercicis FastAPI.pdf' s'explica que UploadFile manté el consum de RAM controlat amb un llindar per defecte d'1 MB abans de fer servir un fitxer temporal al disc.",
     },
     {
         "bloque": "FastAPI · Pydantic, Path i Query Parameters",
-        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pág. 6-8, 12-15) / Exercicis FastAPI.pdf (Problema 3 y 10)",
-        "pregunta": "En la petición 'GET /cataleg/Antoni%20Gaudí?any_minim=1880&limit=cinc' donde 'limit: int = 10', ¿qué ocurre exactamente en FastAPI?",
+        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pàg. 6-8, 12-15) / Exercicis FastAPI.pdf (Problemes 3 i 10)",
+        "pregunta": "En la petició 'GET /cataleg/Antoni%20Gaudí?any_minim=1880&limit=cinc' on 'limit: int = 10', què passa exactament a FastAPI?",
         "opciones": [
-            "'Antoni Gaudí' es un Dynamic Path Parameter, 'any_minim' y 'limit' son Query Parameters, y como 'cinc' no es un entero válido, Pydantic aborta la petición antes de entrar a la función y devuelve HTTP 422 Unprocessable Entity con un JSON detallando el error.",
-            "FastAPI convierte la palabra 'cinc' en el número 5 automáticamente usando inteligencia artificial.",
-            "Devuelve un error HTTP 500 Internal Server Error después de ejecutar toda la función.",
-            "Ignora el parámetro limit y borra el archivo obres.xlsx.",
+            "'Antoni Gaudí' és un Dynamic Path Parameter, 'any_minim' i 'limit' són Query Parameters, i com que 'cinc' no és un enter vàlid, Pydantic interromp la petició abans d'entrar a la funció i retorna HTTP 422 Unprocessable Entity amb un JSON que detalla l'error.",
+            "FastAPI converteix la paraula 'cinc' en el número 5 automàticament.",
+            "Retorna un error HTTP 500 Internal Server Error després d'executar tota la funció.",
+            "Ignora el paràmetre limit i esborra el fitxer obres.xlsx.",
         ],
         "correcta": 0,
-        "explicacion": "Según las páginas 6-8 y 12-15 de 'Desenvolupament Backend amb FastAPI.pdf' y el Problema 10 de 'Exercicis FastAPI.pdf', Pydantic valida los tipos declarados y devuelve automáticamente HTTP 422 Unprocessable Entity si no coinciden.",
+        "explicacion": "Segons les pàgines 6-8 i 12-15 de 'Desenvolupament Backend amb FastAPI.pdf' i el Problema 10 d''Exercicis FastAPI.pdf', Pydantic valida els tipus declarats i retorna automàticament HTTP 422 Unprocessable Entity si les dades no compleixen el model.",
     },
     {
         "bloque": "FastAPI · Seguretat CORS, OAuth2 i JWT",
-        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pág. 31-38) / Exercicis FastAPI.pdf (Problema 4, 5 y 8)",
-        "pregunta": "Respecto a la seguridad con OAuth2 y tokens JWT (Header.Payload.Signature) en FastAPI, ¿cuál de las siguientes afirmaciones es cierta?",
+        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pàg. 31-38) / Exercicis FastAPI.pdf (Problemes 4, 5 i 8)",
+        "pregunta": "Respecte a la seguretat amb OAuth2 i tokens JWT (Header.Payload.Signature) a FastAPI, quina de les afirmacions següents és certa?",
         "opciones": [
-            "El sistema es sin estado (Stateless) porque el servidor valida el token recalculando la firma HMAC-SHA256 con su SECRET_KEY sin consultar la base de datos en cada petición; además, nunca debe guardarse la contraseña en el Payload porque está codificado en Base64Url, no encriptado.",
-            "El Payload de un JWT está encriptado militarmente y es seguro guardar allí la contraseña en texto plano.",
-            "Si un atacante cambia el campo 'sub' de 'alumne' a 'professor' sin conocer la SECRET_KEY, FastAPI acepta el token como válido.",
-            "CORS sirve para encriptar los cables de red en sustitución de HTTPS/TLS.",
+            "El sistema és sense estat (Stateless) perquè el servidor valida el token recalculant la signatura HMAC-SHA256 amb la seva SECRET_KEY sense consultar la base de dades a cada petició; a més, mai s'ha de posar la contrasenya al Payload perquè està codificat en Base64Url, no encriptat.",
+            "El Payload d'un JWT està encriptat militarment i és segur desar-hi la contrasenya en text pla.",
+            "Si un atacant modifica el camp 'sub' d''alumne' a 'professor' sense conèixer la SECRET_KEY, FastAPI accepta el token com a vàlid.",
+            "CORS serveix per encriptar els cables de xarxa en substitució d'HTTPS/TLS.",
         ],
         "correcta": 0,
-        "explicacion": "En las páginas 34-36 de 'Desenvolupament Backend amb FastAPI.pdf' se destaca que el Header y el Payload solo están codificados en Base64Url (cualquiera puede leerlos en jwt.io) y que la autenticidad e integridad la garantiza la firma HMAC-SHA256 con SECRET_KEY.",
+        "explicacion": "A les pàgines 34-36 de 'Desenvolupament Backend amb FastAPI.pdf' es destaca que el Header i el Payload només estan codificats en Base64Url (qualsevol els pot descodificar a jwt.io) i que la integritat la garanteix la signatura HMAC-SHA256 amb SECRET_KEY.",
     },
     {
         "bloque": "FastAPI · Injecció de Dependències i Caching",
-        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pág. 40-46) / Exercicis FastAPI.pdf (Problema 6, 7 y 9)",
-        "pregunta": "¿Por qué no podemos pasar directamente un objeto UploadFile como argumento a una función decorada con @lru_cache en Python, y cómo se resuelve en el Problema 9?",
+        "fuente": "Desenvolupament Backend amb FastAPI.pdf (pàg. 40-46) / Exercicis FastAPI.pdf (Problemes 6, 7 i 9)",
+        "pregunta": "Per què no podem passar directament un objecte UploadFile com a argument d'una funció decorada amb @lru_cache a Python, i com es resol al Problema 9?",
         "opciones": [
-            "Porque @lru_cache exige que todos los argumentos sean 'hashables' (inmutables), y UploadFile no lo es; se resuelve leyendo los bytes asíncronamente, calculando su hash hexadecimal SHA-256 (str) y pasando ese hash como argumento a la función con caché.",
-            "Porque @lru_cache solo acepta números enteros menores que 100.",
-            "Porque @lru_cache requiere tener instalado un servidor Redis externo.",
-            "Porque UploadFile ya incluye su propia red neuronal interna.",
+            "Perquè @lru_cache exigeix que tots els arguments siguin 'hashables' (immutables), i UploadFile no ho és; es resol llegint els bytes asíncronament, calculant-ne el resum criptogràfic hexadecimal SHA-256 (str) i passant aquest hash com a clau a la funció amb memòria cau.",
+            "Perquè @lru_cache només accepta números enters més petits que 100.",
+            "Perquè @lru_cache requereix tenir instal·lat un servidor Redis extern.",
+            "Perquè UploadFile ja incorpora la seva pròpia xarxa neuronal interna.",
         ],
         "correcta": 0,
-        "explicacion": "Según el Problema 9 de 'Exercicis FastAPI.pdf' y el capítulo 7 de los apuntes de FastAPI, @lru_cache almacena los resultados en un diccionario indexado por los argumentos, por lo que estos deben ser hashables (como el string hexadecimal del SHA-256 de la imagen).",
+        "explicacion": "Segons el Problema 9 d''Exercicis FastAPI.pdf' i el capítol 7 dels apunts de FastAPI, @lru_cache indexa els resultats pels arguments rebuts, de manera que aquests han de ser hashables (com la cadena hexadecimal del SHA-256 de la imatge).",
     },
     {
         "bloque": "Unity i FastAPI · Comunicació HTTP",
-        "fuente": "Connexio entre Unity i FastAPI.pdf (pág. 1-14)",
-        "pregunta": "¿Cómo gestiona Unity (C#) el envío de una petición HTTP a FastAPI sin congelar la actualización de los fotogramas de la escena 3D?",
+        "fuente": "Connexio entre Unity i FastAPI.pdf (pàg. 1-14)",
+        "pregunta": "Com gestiona Unity (C#) l'espera d'una petició HTTP cap a FastAPI sense congelar l'actualització dels fotogrames de l'escena 3D?",
         "opciones": [
-            "Mediante una corutina (IEnumerator iniciada con StartCoroutine y pausada con 'yield return peticio.SendWebRequest()') o mediante 'async / await' con el tipo Awaitable en Unity 6, comprobando después 'peticio.result == UnityWebRequest.Result.Success'.",
-            "Colocando una llamada bloqueante dentro del método Update() en cada fotograma sin usar corutinas.",
-            "Importando directamente el archivo main.py de FastAPI dentro del compilador de C#.",
-            "Confiando en que cualquier respuesta con código HTTP 404 o 422 se convierte automáticamente en un objeto DecisioRobot válido.",
+            "Mitjançant una corutina (IEnumerator iniciada amb StartCoroutine i pausada amb 'yield return peticio.SendWebRequest()') o mitjançant 'async / await' amb el tipus Awaitable a Unity 6, comprovant després 'peticio.result == UnityWebRequest.Result.Success'.",
+            "Posant una crida bloquejant dins del mètode Update() a cada fotograma sense utilitzar corutines.",
+            "Important directament el fitxer main.py de FastAPI dins del compilador de C#.",
+            "Confiant que qualsevol resposta amb codi HTTP 404 o 422 es converteix automàticament en un objecte DecisioRobot vàlid.",
         ],
         "correcta": 0,
-        "explicacion": "Según 'Connexio entre Unity i FastAPI.pdf' (pág. 3-4 y 12-13), Unity pausa únicamente la corutina (con yield return) o el método async (con await) en el hilo principal mientras la escena continúa actualizándose, y verifica peticio.result, responseCode y error antes de deserializar el JSON con JsonUtility.",
+        "explicacion": "Segons 'Connexio entre Unity i FastAPI.pdf' (pàg. 3-4 i 12-13), Unity pausa únicament la corutina (amb yield return) o el mètode async (amb await) al fil principal mentre l'escena continua actualitzant-se, i comprova peticio.result, responseCode i error abans de convertir el JSON amb JsonUtility.",
     },
 ]
 
-# Filtro por bloque temático
-bloques_disponibles = ["Todos los bloques"] + sorted(list({q["bloque"] for q in BANCO_PREGUNTAS}))
+bloques_disponibles = ["Tots els blocs"] + sorted(list({q["bloque"] for q in BANCO_PREGUNTAS}))
 col_f1, col_f2 = st.columns([3, 1])
-bloque_sel = col_f1.selectbox("Filtrar preguntas por bloque temático de los apuntes", bloques_disponibles)
+bloque_sel = col_f1.selectbox("Filtrar preguntes per bloc temàtic dels apunts", bloques_disponibles)
 
-if bloque_sel == "Todos los bloques":
+if bloque_sel == "Tots els blocs":
     preguntas_activas = BANCO_PREGUNTAS
 else:
     preguntas_activas = [q for q in BANCO_PREGUNTAS if q["bloque"] == bloque_sel]
 
-col_f2.metric("Preguntas seleccionadas", len(preguntas_activas))
+col_f2.metric("Preguntes actives", len(preguntas_activas))
 
 with st.form("form_autoevaluacion"):
     respuestas = {}
     for idx, q in enumerate(preguntas_activas):
         st.markdown(
             f'<span class="upc-tag-blue">{q["bloque"]}</span> '
-            f'<span class="upc-tag">Fuente: {q["fuente"]}</span>',
+            f'<span class="upc-tag">Font: {q["fuente"]}</span>',
             unsafe_allow_html=True,
         )
         st.markdown(f"#### {idx + 1}. {q['pregunta']}")
         respuestas[idx] = st.radio(
-            "Selecciona una opción:",
+            "Selecciona una opció:",
             q["opciones"],
             key=f"q_oficial_{idx}_{bloque_sel}",
             index=None,
@@ -175,37 +174,35 @@ with st.form("form_autoevaluacion"):
         )
         st.divider()
 
-    evaluar = st.form_submit_button("Corregir cuestionario", use_container_width=True, type="primary")
+    evaluar = st.form_submit_button("Corregir qüestionari", use_container_width=True, type="primary")
 
 if evaluar:
     aciertos = 0
-    en_blanco = 0
     for idx, q in enumerate(preguntas_activas):
         eleccion = respuestas.get(idx)
         correcta_txt = q["opciones"][q["correcta"]]
         if eleccion is None:
-            en_blanco += 1
             st.warning(
-                f"**Pregunta {idx + 1} [Sin responder]** — Respuesta correcta: **{correcta_txt}**\n\n"
-                f"*Referencia ({q['fuente']})*: {q['explicacion']}"
+                f"**Pregunta {idx + 1} [Sense respondre]** — Resposta correcta: **{correcta_txt}**\n\n"
+                f"*Referència ({q['fuente']})*: {q['explicacion']}"
             )
         elif eleccion == correcta_txt:
             aciertos += 1
             st.success(
                 f"**Pregunta {idx + 1} [Correcta]** — {correcta_txt}\n\n"
-                f"*Referencia ({q['fuente']})*: {q['explicacion']}"
+                f"*Referència ({q['fuente']})*: {q['explicacion']}"
             )
         else:
             st.error(
-                f"**Pregunta {idx + 1} [Incorrecta]** — Seleccionaste: *{eleccion}*\n\n"
-                f"**Respuesta correcta**: {correcta_txt}\n\n"
-                f"*Referencia ({q['fuente']})*: {q['explicacion']}"
+                f"**Pregunta {idx + 1} [Incorrecta]** — Has marcat: *{eleccion}*\n\n"
+                f"**Resposta correcta**: {correcta_txt}\n\n"
+                f"*Referència ({q['fuente']})*: {q['explicacion']}"
             )
 
     nota = (aciertos / len(preguntas_activas)) * 10 if preguntas_activas else 0.0
     st.session_state["mejor_nota_quiz"] = max(st.session_state.get("mejor_nota_quiz", 0.0), nota)
 
     r1, r2, r3 = st.columns(3)
-    r1.metric("Respuestas correctas", f"{aciertos} / {len(preguntas_activas)}")
-    r2.metric("Calificación sobre 10", f"{nota:.1f} / 10")
-    r3.metric("Mejor calificación en sesión", f"{st.session_state['mejor_nota_quiz']:.1f} / 10")
+    r1.metric("Respostes correctes", f"{aciertos} / {len(preguntas_activas)}")
+    r2.metric("Qualificació sobre 10", f"{nota:.1f} / 10")
+    r3.metric("Millor nota a la sessió", f"{st.session_state['mejor_nota_quiz']:.1f} / 10")

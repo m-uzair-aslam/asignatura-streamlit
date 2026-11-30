@@ -1,3 +1,3 @@
 from utils import biblioteca
 
-biblioteca("apuntes", "Teoría de la asignatura organizada por temas.")
+biblioteca("apuntes", "Documentació teòrica i guies d'arquitectura de l'assignatura.")

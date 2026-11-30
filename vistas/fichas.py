@@ -4,43 +4,43 @@ from utils import cabecera_universitaria
 
 cabecera_universitaria(
     kicker="DOCUMENTACIÓ TÈCNICA DE REFERÈNCIA",
-    titulo="Guía Rápida de Arquitectura y Patrones de Código",
+    titulo="Guia Ràpida d'Arquitectura i Patrons de Codi",
     subtitulo=(
-        "Síntesis estructurada de los patrones de programación, comandos y arquitecturas presentados en los "
-        "cuatro módulos teóricos de la asignatura: Streamlit, FastAPI, Integración Streamlit-FastAPI y Conexión Unity-FastAPI."
+        "Síntesi estructurada dels patrons de programació, comandes i arquitectures presentats als "
+        "quatre mòduls teòrics de l'assignatura: Streamlit, FastAPI, Integració Streamlit-FastAPI i Connexió Unity-FastAPI."
     ),
 )
 
 t1, t2, t3, t4 = st.tabs([
-    "1. Streamlit: Estado, Caché y Flujo",
-    "2. FastAPI: Endpoints, Pydantic y Async",
-    "3. FastAPI: Seguridad, JWT, Imágenes y Caché",
-    "4. Unity (C#) + FastAPI: HTTP y Corutinas",
+    "1. Streamlit: Estat, Memòria Cau i Flux",
+    "2. FastAPI: Endpoints, Pydantic i Async",
+    "3. FastAPI: Seguretat, JWT, Imatges i Cache",
+    "4. Unity (C#) + FastAPI: HTTP i Corutines",
 ])
 
 with t1:
-    st.subheader("Ciclo de ejecución, Estado de Sesión y Memoria Caché en Streamlit")
+    st.subheader("Cicle d'execució, Estat de Sessió i Memòria Cau a Streamlit")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("#### Diferencia entre mecanismos de estado y memoria")
+        st.markdown("#### Diferència entre mecanismes d'estat i memòria")
         st.table(
             {
-                "Mecanismo": [
+                "Mecanisme": [
                     "Variable normal",
                     "st.session_state",
                     "@st.cache_data",
                     "@st.cache_resource",
                 ],
-                "Comportamiento en cada Rerun": [
-                    "Se reinicializa en cada ejecución del script.",
-                    "Conserva el valor dentro de la misma pestaña/sesión.",
-                    "Guarda datos serializables y devuelve una copia nueva en cada Cache Hit.",
-                    "Patrón Singleton: comparte una única instancia en RAM entre todos los usuarios (modelos ML, BD).",
+                "Comportament a cada Rerun": [
+                    "Es torna a inicialitzar a cada execució del programa.",
+                    "Conserva el valor dins de la mateixa pestanya/sessió.",
+                    "Guarda dades serialitzables i retorna una còpia nova a cada Cache Hit.",
+                    "Patró Singleton: comparteix una única instància a la RAM entre tots els usuaris (models d'IA, BD).",
                 ],
             }
         )
     with c2:
-        st.markdown("#### Patrón de Contador con Callback (`on_click`)")
+        st.markdown("#### Patró de Comptador amb Callback (`on_click`)")
         st.code(
             """import streamlit as st
 
@@ -48,7 +48,7 @@ if "peces" not in st.session_state:
     st.session_state.peces = 0
 
 def revisar():
-    # Se ejecuta ANTES de reejecutar el script de arriba abajo
+    # S'executa ABANS de reexecutar el fitxer de dalt a baix
     st.session_state.peces += 1
 
 st.button("Revisar una peça", on_click=revisar)
@@ -56,7 +56,7 @@ st.write("Peces revisades:", st.session_state.peces)""",
             language="python",
         )
 
-    st.markdown("#### Invalidación de caché y recarga inmediata (`clear()` + `st.rerun()`)")
+    st.markdown("#### Invalidació de memòria cau i recàrrega immediata (`clear()` + `st.rerun()`)")
     st.code(
         """@st.cache_data(ttl=300)
 def consultar_preus():
@@ -67,15 +67,15 @@ st.dataframe(preus)
 
 if st.button("Actualitzar ara"):
     consultar_preus.clear()
-    st.rerun()  # Imprescindible para refrescar la vista inmediatamente""",
+    st.rerun()  # Imprescindible per actualitzar la pantalla immediatament""",
         language="python",
     )
 
 with t2:
-    st.subheader("Definición de Rutas, Validación con Pydantic y Concurrencia Asíncrona")
+    st.subheader("Definició de Rutes, Validació amb Pydantic i Concurrència Asíncrona")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("#### Validación estricta con `BaseModel` y `Field`")
+        st.markdown("#### Validació estricta amb `BaseModel` i `Field`")
         st.code(
             """from fastapi import FastAPI, HTTPException, status
 from pydantic import BaseModel, Field
@@ -93,7 +93,7 @@ async def crear_obra(obra: ObraEntrada):
             language="python",
         )
     with c2:
-        st.markdown("#### Ejecución concurrente no bloqueante (`asyncio.gather`)")
+        st.markdown("#### Execució concurrent no bloquejant (`asyncio.gather`)")
         st.code(
             """import asyncio
 from fastapi import FastAPI
@@ -101,7 +101,7 @@ from fastapi import FastAPI
 app = FastAPI()
 
 async def sensor_a(id_s: int):
-    await asyncio.sleep(2.0)  # No bloquea el Event Loop de Uvicorn
+    await asyncio.sleep(2.0)  # No bloqueja l'Event Loop d'Uvicorn
     return {"id": id_s, "pressio": 101.3}
 
 async def sensor_b(id_s: int):
@@ -110,17 +110,17 @@ async def sensor_b(id_s: int):
 
 @app.get("/telemetria-optima/{id_sensor}")
 async def obtenir_telemetria(id_sensor: int):
-    # Tiempo total: 2 segundos en lugar de 4 segundos
+    # Temps total: 2 segons en comptes de 4 segons
     a, b = await asyncio.gather(sensor_a(id_sensor), sensor_b(id_sensor))
     return {"a": a, "b": b}""",
             language="python",
         )
 
 with t3:
-    st.subheader("CORS, OAuth2 + JWT, Inyección de Dependencias y `UploadFile`")
+    st.subheader("CORS, OAuth2 + JWT, Injecció de Dependències i `UploadFile`")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("#### Recepción de imágenes en RAM con `UploadFile` y `Pillow`")
+        st.markdown("#### Recepció d'imatges a la RAM amb `UploadFile` i `Pillow`")
         st.code(
             """import io
 from PIL import Image
@@ -141,7 +141,7 @@ async def carregar_obra(image: UploadFile = File(...)):
             language="python",
         )
     with c2:
-        st.markdown("#### Caché de inferencia IA sobre imágenes (`@lru_cache` + `SHA-256`)")
+        st.markdown("#### Memòria cau d'inferència IA sobre imatges (`@lru_cache` + `SHA-256`)")
         st.code(
             """import hashlib
 import time
@@ -152,7 +152,7 @@ app = FastAPI()
 
 @lru_cache(maxsize=64)
 def predir_monument_amb_cache(hash_imatge: str) -> str:
-    time.sleep(2.0)  # Simula inferencia pesada en GPU/CPU
+    time.sleep(2.0)  # Simula inferència pesada a la GPU/CPU
     return "Sagrada Família"
 
 @app.post("/inferencia-intel·ligent")
@@ -165,10 +165,10 @@ async def inferencia(image: UploadFile = File(...)):
         )
 
 with t4:
-    st.subheader("Cliente HTTP en Unity (C#) con `UnityWebRequest`, Corutinas y `Awaitable`")
+    st.subheader("Client HTTP a Unity (C#) amb `UnityWebRequest`, Corutines i `Awaitable`")
     c1, c2 = st.columns(2)
     with c1:
-        st.markdown("#### Petición POST con JSON mediante Corutina (`yield return`)")
+        st.markdown("#### Petició POST amb JSON mitjançant Corutina (`yield return`)")
         st.code(
             """using System.Collections;
 using System.Text;
@@ -210,7 +210,7 @@ public class ClientRobotAPI : MonoBehaviour
             language="csharp",
         )
     with c2:
-        st.markdown("#### Alternativa moderna en Unity 6 (`async Awaitable` + Hilo de trabajo)")
+        st.markdown("#### Alternativa moderna a Unity 6 (`async Awaitable` + Fil de treball)")
         st.code(
             """using UnityEngine;
 using UnityEngine.Networking;

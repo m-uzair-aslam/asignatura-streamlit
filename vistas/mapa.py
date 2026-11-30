@@ -5,15 +5,15 @@ from utils import SECCIONES, cabecera_universitaria, escanear, obtener_progreso
 
 cabecera_universitaria(
     kicker="ARQUITECTURA DEL PROJECTE I ESTRUCTURA DOCUMENTAL",
-    titulo="Arquitectura del Sistema y Mapa de Contenidos",
+    titulo="Arquitectura del Sistema i Mapa de Continguts",
     subtitulo=(
-        "Diagrama de la arquitectura cliente-servidor desacoplada del proyecto (Unity, FastAPI y Streamlit) "
-        "y estructura jerárquica de los documentos disponibles en el repositorio."
+        "Diagrama de l'arquitectura client-servidor desacoblada del projecte (Unity, FastAPI i Streamlit) "
+        "i estructura jeràrquica dels documents disponibles al repositori."
     ),
 )
 
-st.subheader("1. Arquitectura Cliente-Servidor Desacoplada del Proyecto")
-st.caption("Esquema técnico basado en: Desenvolupament Backend amb FastAPI.pdf (pág. 1) y Connexio entre Unity i FastAPI.pdf")
+st.subheader("1. Arquitectura Client-Servidor Desacoblada del Projecte")
+st.caption("Esquema tècnic basat en: Desenvolupament Backend amb FastAPI.pdf (pàg. 1) i Connexio entre Unity i FastAPI.pdf")
 
 dot_arq = """
 digraph Arquitectura {
@@ -38,11 +38,11 @@ digraph Arquitectura {
 st.graphviz_chart(dot_arq)
 
 st.divider()
-st.subheader("2. Grafo de Documentos del Repositorio Docente")
+st.subheader("2. Graf de Documents del Repositori Docent")
 
 df = escanear()
 if df.empty:
-    st.info("Todavía no hay documentos en el repositorio.")
+    st.info("Encara no hi ha documents al repositori.")
     st.stop()
 
 completados = obtener_progreso()
@@ -54,7 +54,7 @@ dot = [
     'bgcolor="transparent";',
     'node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10, color="#005A9C", penwidth=1.3];',
     'edge [color="#94A3B8", penwidth=1.1];',
-    f'raiz [label="{limpio(ASIGNATURA["corto"])}\\n{len(df)} documentos · {int(df.paginas.sum())} pág.", fillcolor="#005A9C", fontcolor="white"];',
+    f'raiz [label="{limpio(ASIGNATURA["corto"])}\\n{len(df)} documents · {int(df.paginas.sum())} pàg.", fillcolor="#005A9C", fontcolor="white"];',
 ]
 
 for clave, (etiqueta, _) in SECCIONES.items():
@@ -62,13 +62,13 @@ for clave, (etiqueta, _) in SECCIONES.items():
     if sub.empty:
         continue
     dot.append(
-        f's_{clave} [label="{etiqueta}\\n{len(sub)} doc. · {int(sub.paginas.sum())} pág.", fillcolor="#E0F2FE", fontcolor="#0F172A"];'
+        f's_{clave} [label="{etiqueta}\\n{len(sub)} doc. · {int(sub.paginas.sum())} pàg.", fillcolor="#E0F2FE", fontcolor="#0F172A"];'
     )
     dot.append(f"raiz -> s_{clave};")
     for i, r in enumerate(sub.itertuples()):
         hecho = r.ruta in completados
         color_nodo = "#DCFCE7" if hecho else "#FFFFFF"
-        estado = "Completado" if hecho else f"{r.paginas} pág."
+        estado = "Completat" if hecho else f"{r.paginas} pàg."
         dot.append(
             f'd_{clave}_{i} [label="{limpio(r.titulo)}\\n({estado})", fillcolor="{color_nodo}", fontcolor="#0F172A"];'
         )

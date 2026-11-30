@@ -6,16 +6,16 @@ from utils import BASE, cabecera_universitaria, escanear, extraer_paginas_pdf
 
 cabecera_universitaria(
     kicker="MOTOR D'INDEXACIÓ DOCUMENTAL",
-    titulo="Buscador en los Documentos PDF",
+    titulo="Cercador dins dels Documents PDF",
     subtitulo=(
-        "Localiza cualquier término técnico, función o estructura de código dentro del texto completo "
-        "de todos los apuntes y colecciones de ejercicios."
+        "Localitza qualsevol terme tècnic, funció o estructura de codi dins del text complet "
+        "de tots els apunts i col·leccions d'exercicis."
     ),
 )
 
 q = st.text_input(
-    "Término o instrucción a localizar",
-    placeholder="Ej. UnityWebRequest, cache_resource, UploadFile, CORSMiddleware, BaseModel (mín. 3 caracteres)",
+    "Terme o instrucció a localitzar",
+    placeholder="Ex. UnityWebRequest, cache_resource, UploadFile, CORSMiddleware, BaseModel (mín. 3 caràcters)",
 )
 if len(q) >= 3:
     pdfs = escanear()
@@ -35,10 +35,10 @@ if len(q) >= 3:
                 aciertos.append((n, frag_resaltado))
         if aciertos:
             total += len(aciertos)
-            with st.expander(f"{r.seccion} · {r.titulo} (`{r.fichero}`) — {len(aciertos)} página(s) con coincidencias", expanded=True):
+            with st.expander(f"{r.seccion} · {r.titulo} (`{r.fichero}`) — {len(aciertos)} pàgina(es) amb coincidències", expanded=True):
                 for n, frag in aciertos[:12]:
-                    st.markdown(f"- **Página {n}**: ...{frag}...")
+                    st.markdown(f"- **Pàgina {n}**: ...{frag}...")
     if total == 0:
-        st.warning("No se han encontrado coincidencias exactas en los documentos PDF actuales.")
+        st.warning("No s'han trobat coincidències exactes als documents PDF actuals.")
     else:
-        st.caption(f"Se han localizado coincidencias en {total} página(s) del repositorio.")
+        st.caption(f"S'han localitzat coincidències en {total} pàgina(es) del repositori.")
