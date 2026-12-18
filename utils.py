@@ -725,21 +725,339 @@ def inyectar_css():
             box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.1);
         }}
 
-        /* Botons més interactius i moderns */
+        /* ---------- Botons: primaris, secundaris i descàrrega ---------- */
         .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {{
-            border-radius: 10px !important;
-            font-weight: 600 !important;
+            position: relative;
+            overflow: hidden;
+            border-radius: 12px !important;
+            font-weight: 650 !important;
             letter-spacing: -0.01em !important;
-            transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1) !important;
+            padding: 0.55rem 1.1rem !important;
+            cursor: pointer;
+            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
+                        box-shadow 0.2s ease, background-color 0.2s ease,
+                        border-color 0.2s ease, color 0.2s ease !important;
+            will-change: transform;
+        }}
+        /* Brillantor que travessa el botó en passar-hi el ratolí */
+        .stButton > button::after, .stDownloadButton > button::after,
+        .stFormSubmitButton > button::after {{
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
+            transform: translateX(-120%);
+            transition: transform 0.55s ease;
+            pointer-events: none;
+        }}
+        .stButton > button:hover::after, .stDownloadButton > button:hover::after,
+        .stFormSubmitButton > button:hover::after {{
+            transform: translateX(120%);
         }}
         .stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {{
-            transform: translateY(-1px);
-            box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.15) !important;
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.28) !important;
+        }}
+        .stButton > button:active, .stDownloadButton > button:active, .stFormSubmitButton > button:active {{
+            transform: translateY(0) scale(0.97);
+            box-shadow: 0 3px 8px -3px rgba(15, 23, 42, 0.25) !important;
+            transition-duration: 0.06s !important;
+        }}
+        .stButton > button:focus-visible, .stDownloadButton > button:focus-visible,
+        .stFormSubmitButton > button:focus-visible {{
+            outline: 3px solid {accent} !important;
+            outline-offset: 2px;
         }}
         .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {{
-            background: linear-gradient(135deg, {secundari} 0%, {primari} 100%) !important;
+            background: linear-gradient(135deg, {secundari} 0%, {primari} 60%, {accent} 130%) !important;
+            background-size: 160% 160% !important;
             border: none !important;
             color: #FFFFFF !important;
+            box-shadow: 0 8px 20px -8px {primari}99 !important;
+        }}
+        .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {{
+            background-position: 90% 50% !important;
+            box-shadow: 0 14px 28px -10px {primari}B3 !important;
+        }}
+        .stButton > button[kind="secondary"], .stDownloadButton > button,
+        .stFormSubmitButton > button[kind="secondary"] {{
+            background: #FFFFFF !important;
+            border: 1.5px solid #E2E8F0 !important;
+            color: #1E293B !important;
+        }}
+        .stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover,
+        .stFormSubmitButton > button[kind="secondary"]:hover {{
+            border-color: {primari} !important;
+            color: {primari} !important;
+            background: {fons_suau} !important;
+        }}
+        .stButton > button:disabled, .stDownloadButton > button:disabled {{
+            opacity: 0.55;
+            transform: none !important;
+            box-shadow: none !important;
+            cursor: not-allowed;
+        }}
+
+        /* ---------- Entrada de contingut ---------- */
+        @keyframes raiaFadeUp {{
+            from {{ opacity: 0; transform: translateY(10px); }}
+            to {{ opacity: 1; transform: translateY(0); }}
+        }}
+        .uni-banner, .avis-card, [data-testid="stMetric"] {{
+            animation: raiaFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"] {{
+            animation: raiaFadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }}
+        [data-testid="stVerticalBlockBorderWrapper"]:hover {{
+            transform: translateY(-2px);
+        }}
+
+        /* ---------- Camps de formulari ---------- */
+        .stTextInput input, .stTextArea textarea, .stNumberInput input,
+        .stDateInput input, [data-baseweb="select"] > div {{
+            border-radius: 12px !important;
+            border: 1.5px solid #E2E8F0 !important;
+            background: #FFFFFF !important;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+        }}
+        .stTextInput input:hover, .stTextArea textarea:hover,
+        .stNumberInput input:hover, [data-baseweb="select"] > div:hover {{
+            border-color: {vora} !important;
+        }}
+        .stTextInput input:focus, .stTextArea textarea:focus,
+        .stNumberInput input:focus, .stDateInput input:focus {{
+            border-color: {primari} !important;
+            box-shadow: 0 0 0 4px {accent}33 !important;
+            outline: none !important;
+        }}
+        [data-baseweb="select"] > div:focus-within {{
+            border-color: {primari} !important;
+            box-shadow: 0 0 0 4px {accent}33 !important;
+        }}
+        .stTextInput label, .stSelectbox label, .stRadio label,
+        .stCheckbox label, .stSlider label, .stTextArea label {{
+            font-weight: 600 !important;
+            color: #334155 !important;
+        }}
+
+        /* Opcions tipus píndola (radio / segmented control) */
+        [data-testid="stRadio"] [role="radiogroup"] label,
+        [data-testid="stSegmentedControl"] button {{
+            border-radius: 999px !important;
+            transition: background-color 0.18s ease, color 0.18s ease,
+                        border-color 0.18s ease, transform 0.15s ease !important;
+        }}
+        [data-testid="stRadio"] [role="radiogroup"] label:hover {{
+            background: {fons_suau};
+        }}
+        [data-testid="stSegmentedControl"] button:hover {{
+            transform: translateY(-1px);
+        }}
+        [data-testid="stSegmentedControl"] button[aria-checked="true"] {{
+            background: linear-gradient(135deg, {secundari}, {primari}) !important;
+            color: #FFFFFF !important;
+            border-color: transparent !important;
+        }}
+
+        /* Interruptors i caselles */
+        [data-testid="stToggle"] label span[data-baseweb="checkbox"] > div:first-child,
+        [data-testid="stCheckbox"] label span[data-baseweb="checkbox"] > div:first-child {{
+            transition: background-color 0.2s ease, border-color 0.2s ease !important;
+        }}
+
+        /* ---------- Pestanyes ---------- */
+        [data-baseweb="tab-list"] {{
+            gap: 6px;
+            border-bottom: 2px solid #E2E8F0;
+        }}
+        [data-baseweb="tab"] {{
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600 !important;
+            color: #64748B !important;
+            transition: color 0.18s ease, background-color 0.18s ease !important;
+        }}
+        [data-baseweb="tab"]:hover {{
+            color: {primari} !important;
+            background: {fons_suau} !important;
+        }}
+        [data-baseweb="tab"][aria-selected="true"] {{
+            color: {primari} !important;
+        }}
+        [data-baseweb="tab-highlight"] {{
+            background: linear-gradient(90deg, {primari}, {accent}) !important;
+            height: 3px !important;
+            border-radius: 3px;
+        }}
+
+        /* ---------- Desplegables (expanders) ---------- */
+        [data-testid="stExpander"] {{
+            border: 1.5px solid #E2E8F0 !important;
+            border-radius: 14px !important;
+            background: #FFFFFF;
+            overflow: hidden;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }}
+        [data-testid="stExpander"]:hover {{
+            border-color: {vora} !important;
+            box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.14);
+        }}
+        [data-testid="stExpander"] summary {{
+            font-weight: 650 !important;
+            color: #1E293B;
+            transition: background-color 0.18s ease, color 0.18s ease;
+        }}
+        [data-testid="stExpander"] summary:hover {{
+            background: {fons_suau};
+            color: {primari};
+        }}
+
+        /* ---------- Barra de progrés animada ---------- */
+        [data-testid="stProgress"] > div > div > div {{
+            background: linear-gradient(90deg, {secundari}, {primari}, {accent}) !important;
+            background-size: 200% 100% !important;
+            animation: bannerGradient 3.5s ease infinite;
+            border-radius: 999px;
+            transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }}
+        [data-testid="stProgress"] > div > div {{
+            background: #E2E8F0 !important;
+            border-radius: 999px;
+        }}
+
+        /* Control lliscant */
+        [data-testid="stSlider"] [role="slider"] {{
+            background: {primari} !important;
+            border: 3px solid #FFFFFF !important;
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3) !important;
+            transition: transform 0.15s ease !important;
+        }}
+        [data-testid="stSlider"] [role="slider"]:hover {{
+            transform: scale(1.2);
+        }}
+
+        /* ---------- Navegació superior i barra lateral ---------- */
+        [data-testid="stHeader"] {{
+            background: rgba(248, 250, 252, 0.82) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }}
+        [data-testid="stSidebar"] {{
+            background: linear-gradient(180deg, #FFFFFF 0%, {fons_suau} 100%) !important;
+            border-right: 1px solid #E2E8F0;
+        }}
+        [data-testid="stSidebarNav"] a, [data-testid="stPageLink"] a {{
+            border-radius: 10px !important;
+            font-weight: 550;
+            transition: background-color 0.18s ease, color 0.18s ease,
+                        transform 0.15s ease !important;
+        }}
+        [data-testid="stSidebarNav"] a:hover, [data-testid="stPageLink"] a:hover {{
+            background: {fons_suau} !important;
+            color: {primari} !important;
+            transform: translateX(3px);
+        }}
+        [data-testid="stSidebarNav"] a[aria-current="page"] {{
+            background: linear-gradient(90deg, {fons_suau}, transparent) !important;
+            color: {primari} !important;
+            font-weight: 700;
+            box-shadow: inset 3px 0 0 {primari};
+        }}
+
+        /* ---------- Taules, codi i xat ---------- */
+        [data-testid="stDataFrame"], [data-testid="stTable"] {{
+            border-radius: 14px !important;
+            overflow: hidden;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
+        }}
+        .stCodeBlock {{
+            border-radius: 14px !important;
+            border: 1px solid #1E293B;
+            box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.45);
+        }}
+        [data-testid="stChatMessage"] {{
+            border-radius: 16px !important;
+            border: 1px solid #E2E8F0;
+            background: #FFFFFF;
+            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.06);
+            animation: raiaFadeUp 0.35s ease both;
+        }}
+        [data-testid="stChatInput"] {{
+            border-radius: 16px !important;
+            border: 1.5px solid #E2E8F0 !important;
+            box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.18);
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }}
+        [data-testid="stChatInput"]:focus-within {{
+            border-color: {primari} !important;
+            box-shadow: 0 0 0 4px {accent}33, 0 8px 24px -12px rgba(15, 23, 42, 0.18) !important;
+        }}
+
+        /* Alertes natives i avisos emergents */
+        [data-testid="stAlert"] {{
+            border-radius: 14px !important;
+            border: 1px solid #E2E8F0;
+            animation: raiaFadeUp 0.35s ease both;
+        }}
+        [data-testid="stToast"] {{
+            border-radius: 14px !important;
+            box-shadow: 0 16px 36px -12px rgba(15, 23, 42, 0.35) !important;
+            border-left: 4px solid {primari};
+        }}
+
+        /* Etiquetes amb una mica de vida */
+        .upc-tag, .upc-tag-blue, .upc-tag-green, .upc-tag-amber {{
+            border-radius: 999px;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }}
+        .upc-tag:hover, .upc-tag-blue:hover, .upc-tag-green:hover, .upc-tag-amber:hover {{
+            transform: translateY(-1px);
+            box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.2);
+        }}
+
+        /* Enllaços */
+        .stMarkdown a {{
+            color: {primari};
+            font-weight: 600;
+            text-decoration: none;
+            background-image: linear-gradient(currentColor, currentColor);
+            background-size: 0% 2px;
+            background-repeat: no-repeat;
+            background-position: 0 100%;
+            transition: background-size 0.25s ease;
+        }}
+        .stMarkdown a:hover {{
+            background-size: 100% 2px;
+        }}
+
+        /* Barra de desplaçament discreta */
+        ::-webkit-scrollbar {{ width: 10px; height: 10px; }}
+        ::-webkit-scrollbar-track {{ background: transparent; }}
+        ::-webkit-scrollbar-thumb {{
+            background: #CBD5E1;
+            border-radius: 999px;
+            border: 2px solid #F8FAFC;
+        }}
+        ::-webkit-scrollbar-thumb:hover {{ background: {primari}; }}
+
+        /* Selecció de text amb el color del tema */
+        ::selection {{ background: {accent}55; }}
+
+        /* Pantalles petites */
+        @media (max-width: 640px) {{
+            .uni-banner {{ padding: 1.5rem 1.25rem; border-radius: 14px; }}
+            .uni-banner h1 {{ font-size: 1.55rem !important; }}
+            .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
+        }}
+
+        /* Respecta qui prefereix menys moviment */
+        @media (prefers-reduced-motion: reduce) {{
+            *, *::before, *::after {{
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }}
         }}
         </style>
         """
