@@ -20,15 +20,15 @@ IGNORAR = {".gitkeep", ".DS_Store", "Thumbs.db"}
 
 TEMES_VISUALS = {
     "Blau Tecnològic": {
-        "primari": "#0284C7",
-        "secundari": "#1E3A8A",
+        "primari": "#2563EB",
+        "secundari": "#1D4ED8",
         "fons_fosc": "#0B132B",
-        "accent": "#38BDF8",
+        "accent": "#06B6D4",
         "vora": "#BAE6FD",
         "fons_suau": "#F0F9FF",
     },
     "Índigo Espacial": {
-        "primari": "#4F46E5",
+        "primari": "#7C3AED",
         "secundari": "#312E81",
         "fons_fosc": "#0F1026",
         "accent": "#818CF8",
@@ -36,7 +36,7 @@ TEMES_VISUALS = {
         "fons_suau": "#EEF2FF",
     },
     "Maragda Digital": {
-        "primari": "#0D9488",
+        "primari": "#059669",
         "secundari": "#115E59",
         "fons_fosc": "#071C1A",
         "accent": "#2DD4BF",
@@ -468,6 +468,12 @@ def obtener_paleta_activa():
 
 
 def inyectar_css():
+    """Sistema visual de la plataforma.
+
+    Lenguaje inspirado en las webs de producto de Google: fondo claro con
+    mucho aire, tipografía grande, degradados vivos azul-violeta-rosa,
+    botones tipo píldora y tarjetas muy redondeadas con sombra profunda.
+    """
     paleta = obtener_paleta_activa()
     primari = paleta["primari"]
     secundari = paleta["secundari"]
@@ -476,593 +482,417 @@ def inyectar_css():
     vora = paleta["vora"]
     fons_suau = paleta["fons_suau"]
 
-    css = html_limpio(
-        f"""
-        <style>
-        @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    css = """
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
-        :root {{
-            --raia-primary: {primari};
-            --raia-secondary: {secundari};
-            --raia-dark: {fons_fosc};
-            --raia-accent: {accent};
-            --raia-border: {vora};
-            --raia-soft: {fons_suau};
-        }}
+    :root {
+        --raia-primary: __PRIMARI__;
+        --raia-secondary: __SECUNDARI__;
+        --raia-dark: __FONS_FOSC__;
+        --raia-accent: __ACCENT__;
+        --raia-border: __VORA__;
+        --raia-soft: __FONS_SUAU__;
+        --raia-ink: #0B1220;
+        --raia-muted: #5B6474;
+        --raia-gradient: linear-gradient(92deg, #2563EB 0%, #7C3AED 48%, #DB2777 100%);
+        --raia-shadow: 0 24px 60px -24px rgba(15, 23, 42, .28);
+        --raia-shadow-soft: 0 10px 34px -14px rgba(15, 23, 42, .20);
+    }
 
-        html, body, [class*="css"], .stApp {{
-            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
-        }}
+    html, body, [class*="css"], .stApp {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif !important;
+        color: var(--raia-ink);
+        -webkit-font-smoothing: antialiased;
+    }
+    code, pre, .stCodeBlock { font-family: 'JetBrains Mono', monospace !important; }
 
-        code, pre, .stCodeBlock {{
-            font-family: 'JetBrains Mono', monospace !important;
-        }}
+    /* Fondo claro con auroras de color muy suaves */
+    .stApp {
+        background:
+            radial-gradient(900px 520px at 88% -8%, rgba(124,58,237,.14), transparent 62%),
+            radial-gradient(820px 500px at -8% 6%, rgba(37,99,235,.13), transparent 60%),
+            radial-gradient(700px 460px at 55% 108%, rgba(219,39,119,.08), transparent 62%),
+            #FAFAFC;
+        background-attachment: fixed;
+    }
+    .block-container {
+        padding-top: 2.2rem;
+        padding-bottom: 4.5rem;
+        max-width: 1220px;
+    }
+    h1, h2, h3, h4 {
+        color: var(--raia-ink);
+        letter-spacing: -0.035em;
+        font-weight: 800;
+    }
+    h2 { font-size: 2rem !important; line-height: 1.12 !important; margin-top: 2.4rem !important; }
+    h3 { font-size: 1.35rem !important; }
+    p, li { line-height: 1.65; }
+    [data-testid="stCaptionContainer"] { color: var(--raia-muted) !important; }
+    hr, [data-testid="stDivider"] { border-color: rgba(15,23,42,.08) !important; margin: 2.2rem 0 !important; }
 
-        .stApp {{
-            background: radial-gradient(circle at 92% 0%, {fons_suau} 0%, transparent 42%),
-                        radial-gradient(circle at 4% 12%, {fons_suau} 0%, transparent 38%),
-                        #F8FAFC;
-        }}
+    /* ---------- Hero / cabecera ---------- */
+    @keyframes raiaGradient { 0% {background-position:0% 50%} 50% {background-position:100% 50%} 100% {background-position:0% 50%} }
+    @keyframes raiaFadeUp { from {opacity:0; transform:translateY(16px)} to {opacity:1; transform:translateY(0)} }
+    @keyframes raiaFloat { 0%,100% {transform:translateY(0)} 50% {transform:translateY(-10px)} }
 
-        .block-container {{
-            padding-top: 1.5rem;
-            padding-bottom: 3.5rem;
-            max-width: 1280px;
-        }}
+    .uni-banner {
+        position: relative;
+        overflow: hidden;
+        border-radius: 36px;
+        padding: 3.6rem 3.4rem 3.2rem;
+        margin-bottom: 2rem;
+        color: #fff;
+        background:
+            radial-gradient(640px 340px at 92% -20%, rgba(219,39,119,.55), transparent 62%),
+            radial-gradient(620px 380px at 8% 118%, rgba(6,182,212,.50), transparent 60%),
+            linear-gradient(128deg, #0B1220 0%, __SECUNDARI__ 46%, #7C3AED 82%, #DB2777 118%);
+        background-size: 180% 180%;
+        animation: raiaGradient 16s ease infinite, raiaFadeUp .55s cubic-bezier(.16,1,.3,1) both;
+        box-shadow: 0 34px 80px -28px rgba(76,29,149,.55);
+        border: 1px solid rgba(255,255,255,.18);
+    }
+    .uni-banner-glow {
+        position:absolute; top:-38%; right:-6%; width:460px; height:460px; border-radius:50%;
+        background: radial-gradient(circle, rgba(255,255,255,.34), transparent 66%);
+        filter: blur(6px); pointer-events:none; animation: raiaFloat 9s ease-in-out infinite;
+    }
+    .uni-banner-grid {
+        position:absolute; inset:0; pointer-events:none;
+        background-image: linear-gradient(to right, rgba(255,255,255,.055) 1px, transparent 1px),
+                          linear-gradient(to bottom, rgba(255,255,255,.055) 1px, transparent 1px);
+        background-size: 34px 34px;
+        mask-image: radial-gradient(ellipse at 80% 20%, black 10%, transparent 72%);
+    }
+    .uni-banner-content { position:relative; z-index:2; max-width: 860px; }
+    .uni-kicker {
+        display:inline-flex; align-items:center; gap:.45rem;
+        font-size:.72rem; font-weight:800; letter-spacing:.14em; text-transform:uppercase;
+        color:#fff; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.32);
+        backdrop-filter: blur(10px); padding:7px 16px; border-radius:999px; margin-bottom:1.25rem;
+    }
+    .uni-kicker::before { content:""; width:7px; height:7px; border-radius:50%; background:#34D399; box-shadow:0 0 0 5px rgba(52,211,153,.22); }
+    .uni-banner h1 {
+        font-size: clamp(2.5rem, 5.2vw, 4.15rem) !important;
+        line-height: 1.02 !important; letter-spacing:-.045em !important;
+        color:#fff !important; margin:0 0 1rem 0 !important; font-weight:900 !important;
+    }
+    .uni-banner p { color:rgba(241,245,249,.94); font-size:1.13rem; line-height:1.65; margin:0; max-width:760px; }
+    .uni-meta {
+        display:inline-block; margin-top:1.6rem; padding:9px 18px; border-radius:999px;
+        background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.26);
+        backdrop-filter: blur(10px); font-size:.86rem; font-weight:700; color:#fff;
+    }
 
-        h1, h2, h3, h4 {{
-            color: #0F172A;
-            letter-spacing: -0.025em;
-            font-weight: 700;
-        }}
+    /* ---------- Etiquetas ---------- */
+    .upc-tag, .upc-tag-blue, .upc-tag-green, .upc-tag-amber {
+        display:inline-block; padding:5px 13px; border-radius:999px;
+        font-size:.71rem; font-weight:800; letter-spacing:.06em;
+        margin-right:6px; margin-bottom:8px;
+        transition: transform .16s ease, box-shadow .16s ease;
+    }
+    .upc-tag { background:#EEF2F7; color:#334155; border:1px solid #DCE3ED; }
+    .upc-tag-blue { background:linear-gradient(92deg, rgba(37,99,235,.12), rgba(124,58,237,.12)); color:__PRIMARI__; border:1px solid __VORA__; }
+    .upc-tag-green { background:#DCFCE7; color:#15803D; border:1px solid #86EFAC; }
+    .upc-tag-amber { background:#FEF3C7; color:#B45309; border:1px solid #FDE68A; }
+    .upc-tag:hover, .upc-tag-blue:hover, .upc-tag-green:hover, .upc-tag-amber:hover {
+        transform:translateY(-1px); box-shadow:0 6px 14px -6px rgba(15,23,42,.28);
+    }
 
-        /* Banner dinàmic amb animació suau */
-        @keyframes bannerGradient {{
-            0% {{ background-position: 0% 50%; }}
-            50% {{ background-position: 100% 50%; }}
-            100% {{ background-position: 0% 50%; }}
-        }}
+    /* ---------- Avisos ---------- */
+    .avis-card {
+        border-radius:22px; padding:1.1rem 1.35rem; margin:.85rem 0;
+        border:1px solid rgba(15,23,42,.08); background:rgba(255,255,255,.88);
+        box-shadow:var(--raia-shadow-soft); animation:raiaFadeUp .4s ease both;
+    }
+    .avis-header { display:flex; align-items:center; gap:10px; margin-bottom:.35rem; font-size:.97rem; }
+    .avis-badge { font-size:.66rem; font-weight:900; padding:3px 10px; border-radius:999px; letter-spacing:.08em; }
+    .avis-body { font-size:.92rem; color:#334155; line-height:1.6; }
+    .avis-exit { background:#F0FDF4; } .avis-exit .avis-badge { background:#DCFCE7; color:#047857; }
+    .avis-info { background:__FONS_SUAU__; } .avis-info .avis-badge { background:#fff; color:__PRIMARI__; border:1px solid __VORA__; }
+    .avis-alerta { background:#FFFBEB; } .avis-alerta .avis-badge { background:#FEF3C7; color:#B45309; }
+    .avis-error { background:#FEF2F2; } .avis-error .avis-badge { background:#FEE2E2; color:#B91C1C; }
 
-        .uni-banner {{
-            position: relative;
-            background: linear-gradient(130deg, {fons_fosc} 0%, {secundari} 50%, {primari} 100%);
-            background-size: 200% 200%;
-            animation: bannerGradient 14s ease infinite;
-            border-radius: 16px;
-            padding: 2.2rem 2.5rem;
-            margin-bottom: 1.65rem;
-            color: #FFFFFF;
-            overflow: hidden;
-            box-shadow: 0 16px 36px -10px rgba(15, 23, 42, 0.28);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-        }}
+    /* ---------- Tarjetas y métricas ---------- */
+    [data-testid="stMetric"] {
+        background:rgba(255,255,255,.92); border:1px solid rgba(15,23,42,.07);
+        border-radius:26px; padding:20px 22px; box-shadow:var(--raia-shadow-soft);
+        transition:transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s ease;
+        animation:raiaFadeUp .45s ease both;
+    }
+    [data-testid="stMetric"]:hover { transform:translateY(-5px); box-shadow:var(--raia-shadow); }
+    [data-testid="stMetricValue"] {
+        font-weight:900 !important; letter-spacing:-.04em;
+        background:var(--raia-gradient); -webkit-background-clip:text; background-clip:text; color:transparent !important;
+    }
+    [data-testid="stMetricLabel"] { font-weight:700 !important; color:var(--raia-muted) !important; }
 
-        .uni-banner-glow {{
-            position: absolute;
-            top: -50%;
-            right: -10%;
-            width: 380px;
-            height: 380px;
-            background: radial-gradient(circle, {accent}33 0%, transparent 70%);
-            pointer-events: none;
-        }}
+    [data-testid="stVerticalBlockBorderWrapper"] {
+        border-radius:28px !important; border:1px solid rgba(15,23,42,.07) !important;
+        background:rgba(255,255,255,.94); box-shadow:var(--raia-shadow-soft);
+        padding:.35rem .35rem;
+        transition:transform .22s cubic-bezier(.16,1,.3,1), box-shadow .22s ease, border-color .22s ease;
+        animation:raiaFadeUp .45s ease both;
+    }
+    [data-testid="stVerticalBlockBorderWrapper"]:hover {
+        transform:translateY(-4px); border-color:__VORA__ !important; box-shadow:var(--raia-shadow);
+    }
 
-        .uni-banner-grid {{
-            position: absolute;
-            inset: 0;
-            background-image:
-                linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
-            background-size: 28px 28px;
-            mask-image: radial-gradient(ellipse at 78% 35%, black 15%, transparent 75%);
-            pointer-events: none;
-        }}
+    /* ---------- Botones píldora ---------- */
+    .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {
+        position:relative; overflow:hidden; border-radius:999px !important;
+        font-weight:750 !important; letter-spacing:-.01em !important;
+        padding:.72rem 1.5rem !important; min-height:3rem; cursor:pointer;
+        transition:transform .18s cubic-bezier(.16,1,.3,1), box-shadow .22s ease,
+                   background-color .2s ease, border-color .2s ease, color .2s ease !important;
+        will-change:transform;
+    }
+    .stButton > button::after, .stDownloadButton > button::after, .stFormSubmitButton > button::after {
+        content:""; position:absolute; inset:0; pointer-events:none;
+        background:linear-gradient(115deg, transparent 28%, rgba(255,255,255,.42) 50%, transparent 72%);
+        transform:translateX(-130%); transition:transform .6s ease;
+    }
+    .stButton > button:hover::after, .stDownloadButton > button:hover::after,
+    .stFormSubmitButton > button:hover::after { transform:translateX(130%); }
+    .stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {
+        transform:translateY(-2px) scale(1.012);
+        box-shadow:0 18px 36px -14px rgba(76,29,149,.45) !important;
+    }
+    .stButton > button:active, .stDownloadButton > button:active, .stFormSubmitButton > button:active {
+        transform:translateY(0) scale(.965); transition-duration:.06s !important;
+        box-shadow:0 6px 16px -8px rgba(15,23,42,.35) !important;
+    }
+    .stButton > button:focus-visible, .stDownloadButton > button:focus-visible,
+    .stFormSubmitButton > button:focus-visible { outline:3px solid __ACCENT__ !important; outline-offset:3px; }
+    .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {
+        background:var(--raia-gradient) !important; background-size:170% 170% !important;
+        border:none !important; color:#fff !important;
+        box-shadow:0 16px 34px -14px rgba(124,58,237,.65) !important;
+    }
+    .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {
+        background-position:92% 50% !important;
+    }
+    .stButton > button[kind="secondary"], .stDownloadButton > button,
+    .stFormSubmitButton > button[kind="secondary"] {
+        background:#fff !important; border:1.5px solid rgba(15,23,42,.14) !important; color:var(--raia-ink) !important;
+    }
+    .stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover,
+    .stFormSubmitButton > button[kind="secondary"]:hover {
+        border-color:transparent !important; color:#fff !important; background:#0B1220 !important;
+    }
+    .stButton > button:disabled, .stDownloadButton > button:disabled {
+        opacity:.5; transform:none !important; box-shadow:none !important; cursor:not-allowed;
+    }
 
-        .uni-banner-content {{
-            position: relative;
-            z-index: 2;
-        }}
+    /* Enlaces de página como píldoras */
+    [data-testid="stPageLink"] a {
+        display:inline-flex !important; align-items:center; gap:.45rem;
+        border-radius:999px !important; padding:.55rem 1.15rem !important;
+        background:#0B1220 !important; color:#fff !important; font-weight:750 !important;
+        border:1px solid #0B1220; text-decoration:none !important;
+        transition:transform .18s ease, box-shadow .2s ease, background .2s ease !important;
+    }
+    [data-testid="stPageLink"] a:hover {
+        transform:translateY(-2px); background:var(--raia-gradient) !important; border-color:transparent;
+        box-shadow:0 16px 32px -14px rgba(124,58,237,.6);
+    }
+    [data-testid="stPageLink"] a p { color:#fff !important; font-weight:750 !important; }
 
-        .uni-kicker {{
-            display: inline-block;
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.11em;
-            color: {accent};
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            padding: 4px 13px;
-            border-radius: 999px;
-            margin-bottom: 0.8rem;
-        }}
+    /* ---------- CTA del asistente IA ---------- */
+    .chat-cta {
+        position:relative; overflow:hidden; border-radius:32px; padding:2.2rem 2.4rem 1.4rem;
+        color:#fff; margin:1.6rem 0 .4rem;
+        background:
+            radial-gradient(520px 280px at 95% -30%, rgba(219,39,119,.65), transparent 62%),
+            radial-gradient(480px 300px at 0% 120%, rgba(6,182,212,.55), transparent 60%),
+            linear-gradient(120deg, #111827, #4C1D95 55%, #9D174D);
+        box-shadow:0 32px 70px -26px rgba(76,29,149,.6);
+        animation:raiaFadeUp .5s ease both;
+    }
+    .chat-cta .chat-cta-kicker {
+        display:inline-block; font-size:.7rem; font-weight:900; letter-spacing:.14em; text-transform:uppercase;
+        background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.3);
+        padding:6px 14px; border-radius:999px; margin-bottom:.9rem;
+    }
+    .chat-cta h2 { color:#fff !important; margin:0 0 .55rem 0 !important; font-size:clamp(1.7rem,3.4vw,2.5rem) !important; }
+    .chat-cta p { color:rgba(241,245,249,.94); font-size:1.02rem; max-width:720px; margin:0; }
+    .chat-cta .chat-cta-prompts { margin-top:1rem; display:flex; flex-wrap:wrap; gap:.5rem; }
+    .chat-cta .chat-cta-prompts span {
+        font-size:.82rem; font-weight:650; color:#fff; background:rgba(255,255,255,.13);
+        border:1px solid rgba(255,255,255,.26); border-radius:999px; padding:6px 13px;
+    }
 
-        .uni-banner h1 {{
-            font-size: 2.15rem !important;
-            color: #FFFFFF !important;
-            margin: 0 0 0.6rem 0 !important;
-            line-height: 1.2;
-            font-weight: 800 !important;
-        }}
+    /* ---------- Guía de instalación ---------- */
+    .section-eyebrow {
+        display:inline-block; font-size:.71rem; font-weight:900; letter-spacing:.14em; text-transform:uppercase;
+        color:#7C3AED; background:linear-gradient(92deg, rgba(37,99,235,.1), rgba(219,39,119,.1));
+        border:1px solid rgba(124,58,237,.22); padding:6px 14px; border-radius:999px; margin-bottom:.7rem;
+    }
+    .tool-head { display:flex; align-items:baseline; gap:.7rem; flex-wrap:wrap; margin-bottom:.35rem; }
+    .tool-num {
+        display:inline-flex; align-items:center; justify-content:center; width:2rem; height:2rem;
+        border-radius:50%; color:#fff; font-weight:900; font-size:.95rem; background:var(--raia-gradient);
+        box-shadow:0 10px 22px -10px rgba(124,58,237,.7); flex:0 0 auto; align-self:center;
+    }
 
-        .uni-banner p {{
-            color: rgba(241, 245, 249, 0.93);
-            font-size: 1.01rem;
-            line-height: 1.6;
-            margin: 0;
-            max-width: 920px;
-        }}
+    /* ---------- Formularios ---------- */
+    .stTextInput input, .stTextArea textarea, .stNumberInput input,
+    .stDateInput input, [data-baseweb="select"] > div {
+        border-radius:16px !important; border:1.5px solid rgba(15,23,42,.13) !important;
+        background:#fff !important; padding:.65rem .9rem !important;
+        transition:border-color .18s ease, box-shadow .18s ease !important;
+    }
+    .stTextInput input:hover, .stTextArea textarea:hover,
+    .stNumberInput input:hover, [data-baseweb="select"] > div:hover { border-color:__VORA__ !important; }
+    .stTextInput input:focus, .stTextArea textarea:focus,
+    .stNumberInput input:focus, .stDateInput input:focus {
+        border-color:#7C3AED !important; box-shadow:0 0 0 5px rgba(124,58,237,.16) !important; outline:none !important;
+    }
+    [data-baseweb="select"] > div:focus-within {
+        border-color:#7C3AED !important; box-shadow:0 0 0 5px rgba(124,58,237,.16) !important;
+    }
+    .stTextInput label, .stSelectbox label, .stRadio label,
+    .stCheckbox label, .stSlider label, .stTextArea label { font-weight:700 !important; color:#334155 !important; }
 
-        .uni-meta {{
-            margin-top: 1.15rem;
-            padding-top: 0.85rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.16);
-            font-size: 0.83rem;
-            color: {vora};
-            font-weight: 600;
-        }}
+    [data-testid="stRadio"] [role="radiogroup"] label,
+    [data-testid="stSegmentedControl"] button {
+        border-radius:999px !important;
+        transition:background-color .18s ease, color .18s ease, border-color .18s ease, transform .15s ease !important;
+    }
+    [data-testid="stRadio"] [role="radiogroup"] label:hover { background:__FONS_SUAU__; }
+    [data-testid="stSegmentedControl"] button:hover { transform:translateY(-1px); }
+    [data-testid="stSegmentedControl"] button[aria-checked="true"] {
+        background:var(--raia-gradient) !important; color:#fff !important; border-color:transparent !important;
+    }
 
-        /* Etiquetes tècniques */
-        .upc-tag {{
-            display: inline-block;
-            background: #F1F5F9;
-            color: #1E293B;
-            border: 1px solid #CBD5E1;
-            padding: 3px 11px;
-            border-radius: 6px;
-            font-size: 0.73rem;
-            font-weight: 600;
-            letter-spacing: 0.03em;
-            margin-right: 6px;
-            margin-bottom: 6px;
-        }}
+    /* ---------- Pestanyes ---------- */
+    [data-baseweb="tab-list"] { gap:8px; border-bottom:2px solid rgba(15,23,42,.08); flex-wrap:wrap; }
+    [data-baseweb="tab"] {
+        border-radius:999px !important; font-weight:750 !important; color:#64748B !important;
+        padding:.55rem 1.15rem !important;
+        transition:color .18s ease, background-color .18s ease, transform .15s ease !important;
+    }
+    [data-baseweb="tab"]:hover { color:#7C3AED !important; background:rgba(124,58,237,.08) !important; transform:translateY(-1px); }
+    [data-baseweb="tab"][aria-selected="true"] { color:#fff !important; background:#0B1220 !important; }
+    [data-baseweb="tab-highlight"] { background:transparent !important; height:0 !important; }
 
-        .upc-tag-blue {{
-            display: inline-block;
-            background: {fons_suau};
-            color: {primari};
-            border: 1px solid {vora};
-            padding: 3px 11px;
-            border-radius: 6px;
-            font-size: 0.73rem;
-            font-weight: 700;
-            letter-spacing: 0.04em;
-            margin-right: 6px;
-            margin-bottom: 6px;
-        }}
+    /* ---------- Expanders ---------- */
+    [data-testid="stExpander"] {
+        border:1.5px solid rgba(15,23,42,.09) !important; border-radius:22px !important;
+        background:rgba(255,255,255,.94); overflow:hidden; margin-bottom:.7rem;
+        transition:border-color .18s ease, box-shadow .2s ease;
+    }
+    [data-testid="stExpander"]:hover { border-color:__VORA__ !important; box-shadow:var(--raia-shadow-soft); }
+    [data-testid="stExpander"] summary { font-weight:750 !important; color:var(--raia-ink); padding:.9rem 1.1rem !important; }
+    [data-testid="stExpander"] summary:hover { background:__FONS_SUAU__; color:#7C3AED; }
 
-        .upc-tag-green {{
-            display: inline-block;
-            background: #DCFCE7;
-            color: #15803D;
-            border: 1px solid #86EFAC;
-            padding: 3px 11px;
-            border-radius: 6px;
-            font-size: 0.73rem;
-            font-weight: 700;
-            margin-right: 6px;
-            margin-bottom: 6px;
-        }}
+    /* ---------- Progrés i slider ---------- */
+    [data-testid="stProgress"] > div > div > div {
+        background:var(--raia-gradient) !important; background-size:200% 100% !important;
+        animation:raiaGradient 3.5s ease infinite; border-radius:999px;
+        transition:width .6s cubic-bezier(.16,1,.3,1);
+    }
+    [data-testid="stProgress"] > div > div { background:#E7EBF2 !important; border-radius:999px; }
+    [data-testid="stSlider"] [role="slider"] {
+        background:#7C3AED !important; border:3px solid #fff !important;
+        box-shadow:0 4px 12px rgba(76,29,149,.4) !important; transition:transform .15s ease !important;
+    }
+    [data-testid="stSlider"] [role="slider"]:hover { transform:scale(1.22); }
 
-        .upc-tag-amber {{
-            display: inline-block;
-            background: #FEF3C7;
-            color: #B45309;
-            border: 1px solid #FDE68A;
-            padding: 3px 11px;
-            border-radius: 6px;
-            font-size: 0.73rem;
-            font-weight: 700;
-            margin-right: 6px;
-            margin-bottom: 6px;
-        }}
+    /* ---------- Navegació superior i barra lateral ---------- */
+    [data-testid="stHeader"] {
+        background:rgba(250,250,252,.78) !important;
+        backdrop-filter:blur(16px) saturate(160%); -webkit-backdrop-filter:blur(16px) saturate(160%);
+    }
+    [data-testid="stTopNav"] a, [data-testid="stTopNavLink"] {
+        border-radius:999px !important; font-weight:700 !important;
+        transition:background-color .18s ease, color .18s ease, transform .15s ease !important;
+    }
+    [data-testid="stTopNav"] a:hover { background:rgba(124,58,237,.09) !important; color:#7C3AED !important; transform:translateY(-1px); }
+    [data-testid="stTopNav"] a[aria-current="page"] {
+        background:#0B1220 !important; color:#fff !important;
+        box-shadow:0 12px 26px -14px rgba(15,23,42,.6);
+    }
+    [data-testid="stSidebar"] {
+        background:linear-gradient(180deg, rgba(255,255,255,.96), __FONS_SUAU__) !important;
+        border-right:1px solid rgba(15,23,42,.07);
+    }
+    [data-testid="stSidebarNav"] a {
+        border-radius:999px !important; font-weight:650;
+        transition:background-color .18s ease, color .18s ease, transform .15s ease !important;
+    }
+    [data-testid="stSidebarNav"] a:hover { background:rgba(124,58,237,.09) !important; color:#7C3AED !important; transform:translateX(3px); }
+    [data-testid="stSidebarNav"] a[aria-current="page"] {
+        background:#0B1220 !important; color:#fff !important; font-weight:800;
+    }
+    [data-testid="stSidebarNav"] a[aria-current="page"] p { color:#fff !important; }
 
-        /* Avisos personalitzats (custom alerts) */
-        .avis-card {{
-            border-radius: 12px;
-            padding: 1rem 1.25rem;
-            margin: 0.75rem 0;
-            border: 1px solid #E2E8F0;
-            border-left-width: 5px;
-            background: #FFFFFF;
-            box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.06);
-        }}
-        .avis-header {{
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 0.35rem;
-            font-size: 0.95rem;
-            color: #0F172A;
-        }}
-        .avis-badge {{
-            font-size: 0.68rem;
-            font-weight: 800;
-            padding: 2px 8px;
-            border-radius: 4px;
-            letter-spacing: 0.06em;
-        }}
-        .avis-body {{
-            font-size: 0.9rem;
-            color: #334155;
-            line-height: 1.55;
-        }}
-        .avis-exit {{ border-left-color: #10B981; background: #F0FDF4; }}
-        .avis-exit .avis-badge {{ background: #DCFCE7; color: #047857; }}
-        .avis-info {{ border-left-color: {primari}; background: {fons_suau}; }}
-        .avis-info .avis-badge {{ background: #FFFFFF; color: {primari}; border: 1px solid {vora}; }}
-        .avis-alerta {{ border-left-color: #F59E0B; background: #FFFBEB; }}
-        .avis-alerta .avis-badge {{ background: #FEF3C7; color: #B45309; }}
-        .avis-error {{ border-left-color: #EF4444; background: #FEF2F2; }}
-        .avis-error .avis-badge {{ background: #FEE2E2; color: #B91C1C; }}
+    /* ---------- Taules, codi i xat ---------- */
+    [data-testid="stDataFrame"], [data-testid="stTable"] {
+        border-radius:22px !important; overflow:hidden; border:1px solid rgba(15,23,42,.08);
+        box-shadow:var(--raia-shadow-soft);
+    }
+    .stCodeBlock {
+        border-radius:20px !important; border:1px solid #1E293B;
+        box-shadow:0 22px 44px -20px rgba(15,23,42,.55); overflow:hidden;
+    }
+    [data-testid="stChatMessage"] {
+        border-radius:24px !important; border:1px solid rgba(15,23,42,.07);
+        background:rgba(255,255,255,.95); box-shadow:var(--raia-shadow-soft);
+        animation:raiaFadeUp .35s ease both; padding:1rem 1.15rem;
+    }
+    [data-testid="stChatInput"] {
+        border-radius:999px !important; border:1.5px solid rgba(15,23,42,.13) !important;
+        background:#fff; box-shadow:0 20px 44px -20px rgba(76,29,149,.4);
+        transition:border-color .18s ease, box-shadow .18s ease;
+    }
+    [data-testid="stChatInput"]:focus-within {
+        border-color:#7C3AED !important;
+        box-shadow:0 0 0 5px rgba(124,58,237,.16), 0 20px 44px -20px rgba(76,29,149,.4) !important;
+    }
+    [data-testid="stAlert"] { border-radius:22px !important; border:1px solid rgba(15,23,42,.07); animation:raiaFadeUp .35s ease both; }
+    [data-testid="stToast"] {
+        border-radius:20px !important; box-shadow:var(--raia-shadow) !important; border-left:5px solid #7C3AED;
+    }
 
-        /* Mètriques amb micro-interacció */
-        [data-testid="stMetric"] {{
-            background: #FFFFFF;
-            border-radius: 14px;
-            padding: 16px 20px;
-            border: 1px solid #E2E8F0;
-            border-top: 4px solid {primari};
-            box-shadow: 0 4px 14px -4px rgba(15, 23, 42, 0.05);
-            transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s ease;
-        }}
-        [data-testid="stMetric"]:hover {{
-            transform: translateY(-3px);
-            box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.12);
-        }}
+    .stMarkdown a {
+        color:#7C3AED; font-weight:700; text-decoration:none;
+        background-image:linear-gradient(92deg,#2563EB,#DB2777);
+        background-size:0% 2px; background-repeat:no-repeat; background-position:0 100%;
+        transition:background-size .28s ease;
+    }
+    .stMarkdown a:hover { background-size:100% 2px; }
 
-        /* Contenidors i targetes interactives */
-        [data-testid="stVerticalBlockBorderWrapper"] {{
-            border-radius: 14px !important;
-            border-color: #E2E8F0 !important;
-            background: #FFFFFF;
-            box-shadow: 0 3px 10px -3px rgba(15, 23, 42, 0.04);
-            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-        }}
-        [data-testid="stVerticalBlockBorderWrapper"]:hover {{
-            border-color: {vora} !important;
-            box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.1);
-        }}
+    ::-webkit-scrollbar { width:10px; height:10px; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:#C7CEDD; border-radius:999px; border:2px solid #FAFAFC; }
+    ::-webkit-scrollbar-thumb:hover { background:#7C3AED; }
+    ::selection { background:rgba(124,58,237,.28); }
 
-        /* ---------- Botons: primaris, secundaris i descàrrega ---------- */
-        .stButton > button, .stDownloadButton > button, .stFormSubmitButton > button {{
-            position: relative;
-            overflow: hidden;
-            border-radius: 12px !important;
-            font-weight: 650 !important;
-            letter-spacing: -0.01em !important;
-            padding: 0.55rem 1.1rem !important;
-            cursor: pointer;
-            transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1),
-                        box-shadow 0.2s ease, background-color 0.2s ease,
-                        border-color 0.2s ease, color 0.2s ease !important;
-            will-change: transform;
-        }}
-        /* Brillantor que travessa el botó en passar-hi el ratolí */
-        .stButton > button::after, .stDownloadButton > button::after,
-        .stFormSubmitButton > button::after {{
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(115deg, transparent 30%, rgba(255,255,255,0.35) 50%, transparent 70%);
-            transform: translateX(-120%);
-            transition: transform 0.55s ease;
-            pointer-events: none;
-        }}
-        .stButton > button:hover::after, .stDownloadButton > button:hover::after,
-        .stFormSubmitButton > button:hover::after {{
-            transform: translateX(120%);
-        }}
-        .stButton > button:hover, .stDownloadButton > button:hover, .stFormSubmitButton > button:hover {{
-            transform: translateY(-2px);
-            box-shadow: 0 10px 22px -8px rgba(15, 23, 42, 0.28) !important;
-        }}
-        .stButton > button:active, .stDownloadButton > button:active, .stFormSubmitButton > button:active {{
-            transform: translateY(0) scale(0.97);
-            box-shadow: 0 3px 8px -3px rgba(15, 23, 42, 0.25) !important;
-            transition-duration: 0.06s !important;
-        }}
-        .stButton > button:focus-visible, .stDownloadButton > button:focus-visible,
-        .stFormSubmitButton > button:focus-visible {{
-            outline: 3px solid {accent} !important;
-            outline-offset: 2px;
-        }}
-        .stButton > button[kind="primary"], .stFormSubmitButton > button[kind="primary"] {{
-            background: linear-gradient(135deg, {secundari} 0%, {primari} 60%, {accent} 130%) !important;
-            background-size: 160% 160% !important;
-            border: none !important;
-            color: #FFFFFF !important;
-            box-shadow: 0 8px 20px -8px {primari}99 !important;
-        }}
-        .stButton > button[kind="primary"]:hover, .stFormSubmitButton > button[kind="primary"]:hover {{
-            background-position: 90% 50% !important;
-            box-shadow: 0 14px 28px -10px {primari}B3 !important;
-        }}
-        .stButton > button[kind="secondary"], .stDownloadButton > button,
-        .stFormSubmitButton > button[kind="secondary"] {{
-            background: #FFFFFF !important;
-            border: 1.5px solid #E2E8F0 !important;
-            color: #1E293B !important;
-        }}
-        .stButton > button[kind="secondary"]:hover, .stDownloadButton > button:hover,
-        .stFormSubmitButton > button[kind="secondary"]:hover {{
-            border-color: {primari} !important;
-            color: {primari} !important;
-            background: {fons_suau} !important;
-        }}
-        .stButton > button:disabled, .stDownloadButton > button:disabled {{
-            opacity: 0.55;
-            transform: none !important;
-            box-shadow: none !important;
-            cursor: not-allowed;
-        }}
-
-        /* ---------- Entrada de contingut ---------- */
-        @keyframes raiaFadeUp {{
-            from {{ opacity: 0; transform: translateY(10px); }}
-            to {{ opacity: 1; transform: translateY(0); }}
-        }}
-        .uni-banner, .avis-card, [data-testid="stMetric"] {{
-            animation: raiaFadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }}
-        [data-testid="stVerticalBlockBorderWrapper"] {{
-            animation: raiaFadeUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
-        }}
-        [data-testid="stVerticalBlockBorderWrapper"]:hover {{
-            transform: translateY(-2px);
-        }}
-
-        /* ---------- Camps de formulari ---------- */
-        .stTextInput input, .stTextArea textarea, .stNumberInput input,
-        .stDateInput input, [data-baseweb="select"] > div {{
-            border-radius: 12px !important;
-            border: 1.5px solid #E2E8F0 !important;
-            background: #FFFFFF !important;
-            transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
-        }}
-        .stTextInput input:hover, .stTextArea textarea:hover,
-        .stNumberInput input:hover, [data-baseweb="select"] > div:hover {{
-            border-color: {vora} !important;
-        }}
-        .stTextInput input:focus, .stTextArea textarea:focus,
-        .stNumberInput input:focus, .stDateInput input:focus {{
-            border-color: {primari} !important;
-            box-shadow: 0 0 0 4px {accent}33 !important;
-            outline: none !important;
-        }}
-        [data-baseweb="select"] > div:focus-within {{
-            border-color: {primari} !important;
-            box-shadow: 0 0 0 4px {accent}33 !important;
-        }}
-        .stTextInput label, .stSelectbox label, .stRadio label,
-        .stCheckbox label, .stSlider label, .stTextArea label {{
-            font-weight: 600 !important;
-            color: #334155 !important;
-        }}
-
-        /* Opcions tipus píndola (radio / segmented control) */
-        [data-testid="stRadio"] [role="radiogroup"] label,
-        [data-testid="stSegmentedControl"] button {{
-            border-radius: 999px !important;
-            transition: background-color 0.18s ease, color 0.18s ease,
-                        border-color 0.18s ease, transform 0.15s ease !important;
-        }}
-        [data-testid="stRadio"] [role="radiogroup"] label:hover {{
-            background: {fons_suau};
-        }}
-        [data-testid="stSegmentedControl"] button:hover {{
-            transform: translateY(-1px);
-        }}
-        [data-testid="stSegmentedControl"] button[aria-checked="true"] {{
-            background: linear-gradient(135deg, {secundari}, {primari}) !important;
-            color: #FFFFFF !important;
-            border-color: transparent !important;
-        }}
-
-        /* Interruptors i caselles */
-        [data-testid="stToggle"] label span[data-baseweb="checkbox"] > div:first-child,
-        [data-testid="stCheckbox"] label span[data-baseweb="checkbox"] > div:first-child {{
-            transition: background-color 0.2s ease, border-color 0.2s ease !important;
-        }}
-
-        /* ---------- Pestanyes ---------- */
-        [data-baseweb="tab-list"] {{
-            gap: 6px;
-            border-bottom: 2px solid #E2E8F0;
-        }}
-        [data-baseweb="tab"] {{
-            border-radius: 10px 10px 0 0 !important;
-            font-weight: 600 !important;
-            color: #64748B !important;
-            transition: color 0.18s ease, background-color 0.18s ease !important;
-        }}
-        [data-baseweb="tab"]:hover {{
-            color: {primari} !important;
-            background: {fons_suau} !important;
-        }}
-        [data-baseweb="tab"][aria-selected="true"] {{
-            color: {primari} !important;
-        }}
-        [data-baseweb="tab-highlight"] {{
-            background: linear-gradient(90deg, {primari}, {accent}) !important;
-            height: 3px !important;
-            border-radius: 3px;
-        }}
-
-        /* ---------- Desplegables (expanders) ---------- */
-        [data-testid="stExpander"] {{
-            border: 1.5px solid #E2E8F0 !important;
-            border-radius: 14px !important;
-            background: #FFFFFF;
-            overflow: hidden;
-            transition: border-color 0.18s ease, box-shadow 0.18s ease;
-        }}
-        [data-testid="stExpander"]:hover {{
-            border-color: {vora} !important;
-            box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.14);
-        }}
-        [data-testid="stExpander"] summary {{
-            font-weight: 650 !important;
-            color: #1E293B;
-            transition: background-color 0.18s ease, color 0.18s ease;
-        }}
-        [data-testid="stExpander"] summary:hover {{
-            background: {fons_suau};
-            color: {primari};
-        }}
-
-        /* ---------- Barra de progrés animada ---------- */
-        [data-testid="stProgress"] > div > div > div {{
-            background: linear-gradient(90deg, {secundari}, {primari}, {accent}) !important;
-            background-size: 200% 100% !important;
-            animation: bannerGradient 3.5s ease infinite;
-            border-radius: 999px;
-            transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-        }}
-        [data-testid="stProgress"] > div > div {{
-            background: #E2E8F0 !important;
-            border-radius: 999px;
-        }}
-
-        /* Control lliscant */
-        [data-testid="stSlider"] [role="slider"] {{
-            background: {primari} !important;
-            border: 3px solid #FFFFFF !important;
-            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.3) !important;
-            transition: transform 0.15s ease !important;
-        }}
-        [data-testid="stSlider"] [role="slider"]:hover {{
-            transform: scale(1.2);
-        }}
-
-        /* ---------- Navegació superior i barra lateral ---------- */
-        [data-testid="stHeader"] {{
-            background: rgba(248, 250, 252, 0.82) !important;
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-        }}
-        [data-testid="stSidebar"] {{
-            background: linear-gradient(180deg, #FFFFFF 0%, {fons_suau} 100%) !important;
-            border-right: 1px solid #E2E8F0;
-        }}
-        [data-testid="stSidebarNav"] a, [data-testid="stPageLink"] a {{
-            border-radius: 10px !important;
-            font-weight: 550;
-            transition: background-color 0.18s ease, color 0.18s ease,
-                        transform 0.15s ease !important;
-        }}
-        [data-testid="stSidebarNav"] a:hover, [data-testid="stPageLink"] a:hover {{
-            background: {fons_suau} !important;
-            color: {primari} !important;
-            transform: translateX(3px);
-        }}
-        [data-testid="stSidebarNav"] a[aria-current="page"] {{
-            background: linear-gradient(90deg, {fons_suau}, transparent) !important;
-            color: {primari} !important;
-            font-weight: 700;
-            box-shadow: inset 3px 0 0 {primari};
-        }}
-
-        /* ---------- Taules, codi i xat ---------- */
-        [data-testid="stDataFrame"], [data-testid="stTable"] {{
-            border-radius: 14px !important;
-            overflow: hidden;
-            border: 1px solid #E2E8F0;
-            box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.08);
-        }}
-        .stCodeBlock {{
-            border-radius: 14px !important;
-            border: 1px solid #1E293B;
-            box-shadow: 0 10px 24px -12px rgba(15, 23, 42, 0.45);
-        }}
-        [data-testid="stChatMessage"] {{
-            border-radius: 16px !important;
-            border: 1px solid #E2E8F0;
-            background: #FFFFFF;
-            box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.06);
-            animation: raiaFadeUp 0.35s ease both;
-        }}
-        [data-testid="stChatInput"] {{
-            border-radius: 16px !important;
-            border: 1.5px solid #E2E8F0 !important;
-            box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.18);
-            transition: border-color 0.18s ease, box-shadow 0.18s ease;
-        }}
-        [data-testid="stChatInput"]:focus-within {{
-            border-color: {primari} !important;
-            box-shadow: 0 0 0 4px {accent}33, 0 8px 24px -12px rgba(15, 23, 42, 0.18) !important;
-        }}
-
-        /* Alertes natives i avisos emergents */
-        [data-testid="stAlert"] {{
-            border-radius: 14px !important;
-            border: 1px solid #E2E8F0;
-            animation: raiaFadeUp 0.35s ease both;
-        }}
-        [data-testid="stToast"] {{
-            border-radius: 14px !important;
-            box-shadow: 0 16px 36px -12px rgba(15, 23, 42, 0.35) !important;
-            border-left: 4px solid {primari};
-        }}
-
-        /* Etiquetes amb una mica de vida */
-        .upc-tag, .upc-tag-blue, .upc-tag-green, .upc-tag-amber {{
-            border-radius: 999px;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }}
-        .upc-tag:hover, .upc-tag-blue:hover, .upc-tag-green:hover, .upc-tag-amber:hover {{
-            transform: translateY(-1px);
-            box-shadow: 0 4px 10px -4px rgba(15, 23, 42, 0.2);
-        }}
-
-        /* Enllaços */
-        .stMarkdown a {{
-            color: {primari};
-            font-weight: 600;
-            text-decoration: none;
-            background-image: linear-gradient(currentColor, currentColor);
-            background-size: 0% 2px;
-            background-repeat: no-repeat;
-            background-position: 0 100%;
-            transition: background-size 0.25s ease;
-        }}
-        .stMarkdown a:hover {{
-            background-size: 100% 2px;
-        }}
-
-        /* Barra de desplaçament discreta */
-        ::-webkit-scrollbar {{ width: 10px; height: 10px; }}
-        ::-webkit-scrollbar-track {{ background: transparent; }}
-        ::-webkit-scrollbar-thumb {{
-            background: #CBD5E1;
-            border-radius: 999px;
-            border: 2px solid #F8FAFC;
-        }}
-        ::-webkit-scrollbar-thumb:hover {{ background: {primari}; }}
-
-        /* Selecció de text amb el color del tema */
-        ::selection {{ background: {accent}55; }}
-
-        /* Pantalles petites */
-        @media (max-width: 640px) {{
-            .uni-banner {{ padding: 1.5rem 1.25rem; border-radius: 14px; }}
-            .uni-banner h1 {{ font-size: 1.55rem !important; }}
-            .block-container {{ padding-left: 1rem; padding-right: 1rem; }}
-        }}
-
-        /* Respecta qui prefereix menys moviment */
-        @media (prefers-reduced-motion: reduce) {{
-            *, *::before, *::after {{
-                animation-duration: 0.01ms !important;
-                animation-iteration-count: 1 !important;
-                transition-duration: 0.01ms !important;
-            }}
-        }}
-        </style>
-        """
+    @media (max-width: 640px) {
+        .uni-banner { padding:2.1rem 1.5rem; border-radius:28px; }
+        .chat-cta { padding:1.7rem 1.4rem 1.1rem; border-radius:26px; }
+        .block-container { padding-left:1rem; padding-right:1rem; padding-top:1.2rem; }
+        h2 { font-size:1.55rem !important; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+            animation-duration:.01ms !important; animation-iteration-count:1 !important;
+            transition-duration:.01ms !important;
+        }
+    }
+    </style>
+    """
+    css = (
+        css.replace("__PRIMARI__", primari)
+        .replace("__SECUNDARI__", secundari)
+        .replace("__FONS_FOSC__", fons_fosc)
+        .replace("__ACCENT__", accent)
+        .replace("__VORA__", vora)
+        .replace("__FONS_SUAU__", fons_suau)
     )
-    st.markdown(css, unsafe_allow_html=True)
+    st.markdown(html_limpio(css), unsafe_allow_html=True)
 
 
 def mostrar_pdf(ruta):

@@ -46,7 +46,7 @@ def puerta():
                     f"""
                     <div style="text-align:center; padding: 0.8rem 0.5rem 0.4rem 0.5rem;">
                     <span class="upc-tag-blue">{ASIGNATURA['arquitectura']}</span>
-                    <h2 style="margin: 0.6rem 0 0.35rem 0; font-size: 1.55rem;">{ASIGNATURA['titulo']}</h2>
+                    <h2 style="margin: 0.6rem 0 0.35rem 0; font-size: 2.1rem; letter-spacing: -0.035em; line-height: 1.08;">{ASIGNATURA['titulo']}</h2>
                     <p style="color:#475569; font-size:0.92rem; margin:0 0 0.8rem 0;">{ASIGNATURA['descripcion']}</p>
                     </div>
                     """
@@ -127,8 +127,9 @@ with st.sidebar:
     c_s1.metric("Millor Test", f"{hist['millor_nota_test']:.1f}")
     c_s2.metric("Reptes Codi", f"{len(hist['reptes_codi_superats'])}/4")
 
+    if st.button("Parla amb l'Assistent IA", icon=":material/chat:", type="primary", use_container_width=True):
+        st.switch_page("vistas/chatbot.py")
     st.page_link("vistas/recorregut.py", label="Obrir El Meu Recorregut", icon=":material/route:")
-    st.page_link("vistas/chatbot.py", label="Assistent IA", icon=":material/chat:")
     st.page_link("vistas/quiz.py", label="Tests i Reptes de Codi", icon=":material/fact_check:")
     st.page_link("vistas/laboratorio.py", label="Simulador Backend Complet", icon=":material/science:")
 
